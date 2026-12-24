@@ -1,0 +1,1100 @@
+[
+ {
+  "id": "p001",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "鹅，鹅，鹅，曲项向天歌。白毛浮绿水，红掌拨清波。"
+ },
+ {
+  "id": "p002",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "床前明月光，疑是地上霜。举头望明月，低头思故乡。"
+ },
+ {
+  "id": "p003",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。"
+ },
+ {
+  "id": "p004",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "李白乘舟将欲行，忽闻岸上踏歌声。桃花潭水深千尺，不及汪伦送我情。"
+ },
+ {
+  "id": "p005",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "泉眼无声惜细流，树阴照水爱晴柔。小荷才露尖尖角，早有蜻蜓立上头。"
+ },
+ {
+  "id": "p006",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "草长莺飞二月天，拂堤杨柳醉春烟。儿童散学归来早，忙趁东风放纸鸢。"
+ },
+ {
+  "id": "p007",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "碧玉妆成一树高，万条垂下绿丝绦。不知细叶谁裁出，二月春风似剪刀。"
+ },
+ {
+  "id": "p008",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。"
+ },
+ {
+  "id": "p009",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "白日依山尽，黄河入海流。欲穷千里目，更上一层楼。"
+ },
+ {
+  "id": "p010",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "日照香炉生紫烟，遥看瀑布挂前川。飞流直下三千尺，疑是银河落九天。"
+ },
+ {
+  "id": "p011",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "两个黄鹂鸣翠柳，一行白鹭上青天。窗含西岭千秋雪，门泊东吴万里船。"
+ },
+ {
+  "id": "p012",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "毕竟西湖六月中，风光不与四时同。接天莲叶无穷碧，映日荷花别样红。"
+ },
+ {
+  "id": "p013",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "远上寒山石径斜，白云生处有人家。停车坐爱枫林晚，霜叶红于二月花。"
+ },
+ {
+  "id": "p014",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "独在异乡为异客，每逢佳节倍思亲。遥知兄弟登高处，遍插茱萸少一人。"
+ },
+ {
+  "id": "p015",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "横看成岭侧成峰，远近高低各不同。不识庐山真面目，只缘身在此山中。"
+ },
+ {
+  "id": "p016",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "慈母手中线，游子身上衣。临行密密缝，意恐迟迟归。谁言寸草心，报得三春晖。"
+ },
+ {
+  "id": "p017",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "爆竹声中一岁除，春风送暖入屠苏。千门万户曈曈日，总把新桃换旧符。"
+ },
+ {
+  "id": "p018",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "清明时节雨纷纷，路上行人欲断魂。借问酒家何处有，牧童遥指杏花村。"
+ },
+ {
+  "id": "p019",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "死去元知万事空，但悲不见九州同。王师北定中原日，家祭无忘告乃翁。"
+ },
+ {
+  "id": "p020",
+  "kind": "poem",
+  "rate": "-15%",
+  "text": "天门中断楚江开，碧水东流至此回。两岸青山相对出，孤帆一片日边来。"
+ },
+ {
+  "id": "w001",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "爸爸"
+ },
+ {
+  "id": "w002",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "皮球"
+ },
+ {
+  "id": "w003",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "妈妈"
+ },
+ {
+  "id": "w004",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "风筝"
+ },
+ {
+  "id": "w005",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "弟弟"
+ },
+ {
+  "id": "w006",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "兔子"
+ },
+ {
+  "id": "w007",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "牛奶"
+ },
+ {
+  "id": "w008",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "梨子"
+ },
+ {
+  "id": "w009",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "哥哥"
+ },
+ {
+  "id": "w010",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "蝌蚪"
+ },
+ {
+  "id": "w011",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "花朵"
+ },
+ {
+  "id": "w012",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小鸡"
+ },
+ {
+  "id": "w013",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "气球"
+ },
+ {
+  "id": "w014",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "西瓜"
+ },
+ {
+  "id": "w015",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "蜘蛛"
+ },
+ {
+  "id": "w016",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "尺子"
+ },
+ {
+  "id": "w017",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "狮子"
+ },
+ {
+  "id": "w018",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "日出"
+ },
+ {
+  "id": "w019",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "字典"
+ },
+ {
+  "id": "w020",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "刺猬"
+ },
+ {
+  "id": "w021",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "丝瓜"
+ },
+ {
+  "id": "w022",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "鸭子"
+ },
+ {
+  "id": "w023",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "乌鸦"
+ },
+ {
+  "id": "w024",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "婆婆"
+ },
+ {
+  "id": "w025",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "白鹅"
+ },
+ {
+  "id": "w026",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "衣服"
+ },
+ {
+  "id": "w027",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小鱼"
+ },
+ {
+  "id": "w028",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "白菜"
+ },
+ {
+  "id": "w029",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "妹妹"
+ },
+ {
+  "id": "w030",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "水杯"
+ },
+ {
+  "id": "w031",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小猫"
+ },
+ {
+  "id": "w032",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "海鸥"
+ },
+ {
+  "id": "w033",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "树叶"
+ },
+ {
+  "id": "w034",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "月亮"
+ },
+ {
+  "id": "w035",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "耳朵"
+ },
+ {
+  "id": "w036",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "蓝天"
+ },
+ {
+  "id": "w037",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "大门"
+ },
+ {
+  "id": "w038",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "音乐"
+ },
+ {
+  "id": "w039",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "春天"
+ },
+ {
+  "id": "w040",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "白云"
+ },
+ {
+  "id": "w041",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "山羊"
+ },
+ {
+  "id": "w042",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "台灯"
+ },
+ {
+  "id": "w043",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "星星"
+ },
+ {
+  "id": "w044",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "彩虹"
+ },
+ {
+  "id": "w045",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "吃饭"
+ },
+ {
+  "id": "w046",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "花园"
+ },
+ {
+  "id": "w047",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "老鹰"
+ },
+ {
+  "id": "w048",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "八"
+ },
+ {
+  "id": "w049",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "花"
+ },
+ {
+  "id": "w050",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "水"
+ },
+ {
+  "id": "w051",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "月"
+ },
+ {
+  "id": "w052",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "星"
+ },
+ {
+  "id": "w053",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "云"
+ },
+ {
+  "id": "w054",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "春"
+ },
+ {
+  "id": "w055",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "鸟"
+ },
+ {
+  "id": "w056",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "河"
+ },
+ {
+  "id": "w057",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "山"
+ },
+ {
+  "id": "w058",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "天"
+ },
+ {
+  "id": "w059",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "朋友"
+ },
+ {
+  "id": "w060",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "大人"
+ },
+ {
+  "id": "w061",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "家"
+ },
+ {
+  "id": "w062",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小虾"
+ },
+ {
+  "id": "w063",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "好"
+ },
+ {
+  "id": "w064",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "学习"
+ },
+ {
+  "id": "w065",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "柳树"
+ },
+ {
+  "id": "w066",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "苹果"
+ },
+ {
+  "id": "w067",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "春晓"
+ },
+ {
+  "id": "w068",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "安静"
+ },
+ {
+  "id": "w069",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "大风"
+ },
+ {
+  "id": "w070",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "四个"
+ },
+ {
+  "id": "w071",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "早上"
+ },
+ {
+  "id": "w072",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "手心"
+ },
+ {
+  "id": "w073",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "长大"
+ },
+ {
+  "id": "w074",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "行走"
+ },
+ {
+  "id": "w075",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "好奇"
+ },
+ {
+  "id": "w076",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "首都"
+ },
+ {
+  "id": "w077",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "重复"
+ },
+ {
+  "id": "w078",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "理发"
+ },
+ {
+  "id": "w079",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "种子"
+ },
+ {
+  "id": "w080",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "睡觉"
+ },
+ {
+  "id": "w081",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "只有"
+ },
+ {
+  "id": "w082",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "河水"
+ },
+ {
+  "id": "w083",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "九个"
+ },
+ {
+  "id": "w084",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "雪花"
+ },
+ {
+  "id": "w085",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小桥"
+ },
+ {
+  "id": "w086",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小鸟"
+ },
+ {
+  "id": "w087",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "左手"
+ },
+ {
+  "id": "w088",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "一个"
+ },
+ {
+  "id": "w089",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "二月"
+ },
+ {
+  "id": "w090",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "三个"
+ },
+ {
+  "id": "w091",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "十月"
+ },
+ {
+  "id": "w092",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "木头"
+ },
+ {
+  "id": "w093",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "禾苗"
+ },
+ {
+  "id": "w094",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "上下"
+ },
+ {
+  "id": "w095",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "下雨"
+ },
+ {
+  "id": "w096",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "土地"
+ },
+ {
+  "id": "w097",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "人们"
+ },
+ {
+  "id": "w098",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "天空"
+ },
+ {
+  "id": "w099",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "火苗"
+ },
+ {
+  "id": "w100",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "水果"
+ },
+ {
+  "id": "w101",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "大山"
+ },
+ {
+  "id": "w102",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "石头"
+ },
+ {
+  "id": "w103",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "田地"
+ },
+ {
+  "id": "w104",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "月光"
+ },
+ {
+  "id": "w105",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "开口"
+ },
+ {
+  "id": "w106",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "目光"
+ },
+ {
+  "id": "w107",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "足球"
+ },
+ {
+  "id": "w108",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "开心"
+ },
+ {
+  "id": "w109",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "中国"
+ },
+ {
+  "id": "w110",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小草"
+ },
+ {
+  "id": "w111",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "大树"
+ },
+ {
+  "id": "w112",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "果子"
+ },
+ {
+  "id": "w113",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "夏天"
+ },
+ {
+  "id": "w114",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "秋天"
+ },
+ {
+  "id": "w115",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "冬天"
+ },
+ {
+  "id": "w116",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "白色"
+ },
+ {
+  "id": "w117",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "红旗"
+ },
+ {
+  "id": "w118",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "绿色"
+ },
+ {
+  "id": "w119",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "黄色"
+ },
+ {
+  "id": "w120",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "飞机"
+ },
+ {
+  "id": "w121",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "小河"
+ },
+ {
+  "id": "w122",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "长江"
+ },
+ {
+  "id": "w123",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "大海"
+ },
+ {
+  "id": "w124",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "明亮"
+ },
+ {
+  "id": "w125",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "晚上"
+ },
+ {
+  "id": "w126",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "我们"
+ },
+ {
+  "id": "w127",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "你好"
+ },
+ {
+  "id": "w128",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "他们"
+ },
+ {
+  "id": "w129",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "学校"
+ },
+ {
+  "id": "w130",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "书本"
+ },
+ {
+  "id": "w131",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "写字"
+ },
+ {
+  "id": "w132",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "生字"
+ },
+ {
+  "id": "w133",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "读书"
+ },
+ {
+  "id": "w134",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "说话"
+ },
+ {
+  "id": "w135",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "听话"
+ },
+ {
+  "id": "w136",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "青草"
+ },
+ {
+  "id": "w137",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "清水"
+ },
+ {
+  "id": "w138",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "晴天"
+ },
+ {
+  "id": "w139",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "眼睛"
+ },
+ {
+  "id": "w140",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "请坐"
+ },
+ {
+  "id": "w141",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "心情"
+ },
+ {
+  "id": "w142",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "精彩"
+ },
+ {
+  "id": "w143",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "蜻蜓"
+ },
+ {
+  "id": "w144",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "荷花"
+ },
+ {
+  "id": "w145",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "燕子"
+ },
+ {
+  "id": "w146",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "舞蹈"
+ },
+ {
+  "id": "w147",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "温暖"
+ },
+ {
+  "id": "w148",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "霜冻"
+ },
+ {
+  "id": "w149",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "怀疑"
+ },
+ {
+  "id": "w150",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "举手"
+ },
+ {
+  "id": "w151",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "低头"
+ },
+ {
+  "id": "w152",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "思念"
+ },
+ {
+  "id": "w153",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "故乡"
+ },
+ {
+  "id": "w154",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "家乡"
+ },
+ {
+  "id": "w155",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "希望"
+ },
+ {
+  "id": "w156",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "落叶"
+ },
+ {
+  "id": "w157",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "流水"
+ },
+ {
+  "id": "w158",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "银河"
+ },
+ {
+  "id": "w159",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "剪刀"
+ },
+ {
+  "id": "w160",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "窗户"
+ },
+ {
+  "id": "w161",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "包含"
+ },
+ {
+  "id": "w162",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "山岭"
+ },
+ {
+  "id": "w163",
+  "kind": "word",
+  "rate": "-12%",
+  "text": "停泊"
+ }
+]

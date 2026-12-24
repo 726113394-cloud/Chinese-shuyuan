@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#fbf3e4">
+<title>📖 语文小书院 · 拼音 · 写字 · 古诗文</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<button class="home-fab" id="homeFab" type="button" title="回到书院" aria-label="回到书院">📖</button>
+<button class="set-fab" id="setFab" type="button" title="设置" aria-label="设置">⚙️</button>
+
+<main id="app">
+
+  <!-- ================= 首页 ================= -->
+  <section class="view active" id="view-home">
+    <div class="home-head">
+      <div class="home-seal" aria-hidden="true">语</div>
+      <h1>语文小书院</h1>
+      <p class="home-sub">拼音 · 写字 · 古诗文，一站一关慢慢练</p>
+    </div>
+    <div class="home-stats" id="homeStats"></div>
+    <div class="cards">
+      <button class="card card-py" data-go="pinyin" type="button">
+        <span class="card-ico">🅰️</span>
+        <span class="card-txt"><span class="card-nm">拼音认读馆</span><span class="card-ds">认读卡片 · 拼读小火车 · 听音辨音 · 标调小屋</span></span>
+        <span class="card-go">进去练 →</span>
+      </button>
+      <button class="card card-wr" data-go="write" type="button">
+        <span class="card-ico">🖌️</span>
+        <span class="card-txt"><span class="card-nm">写字台</span><span class="card-ds">笔顺跟写 · 汉字小医生 · 选字填空 · 打印字帖（楷书范字）</span></span>
+        <span class="card-go">进去写 →</span>
+      </button>
+      <button class="card card-pm" data-go="poem" type="button">
+        <span class="card-ico">📜</span>
+        <span class="card-txt"><span class="card-nm">诗词小馆</span><span class="card-ds">听朗读 · 补全诗句 · 排诗句 · 诗意问答 · 情境猜诗</span></span>
+        <span class="card-go">进去背 →</span>
+      </button>
+    </div>
+    <button class="review-strip" id="homeReview" data-go="review" type="button">
+      <span class="rs-ico">📒</span>
+      <span class="rs-txt"><b>小书童复习本</b><span id="homeReviewText">还没有要复习的内容</span></span>
+      <span class="rs-go">打开 →</span>
+    </button>
+    <div class="home-tip">
+      <b>怎 么 用</b>
+      <p>🖌️ 写字台范字统一用<b>楷书</b>，按笔顺一笔一笔描，写错了会提醒。</p>
+      <p>📒 答错的拼音、诗句和要再练的字会自动收进「小书童复习本」。</p>
+      <p>📱 可以离线使用；进度只保存在这台设备的浏览器里。</p>
+    </div>
+    <p class="foot-note">来自太空的小头脑 · 语文练习站台</p>
+  </section>
+
+  <!-- ================= 拼音认读馆 ================= -->
+  <section class="view" id="view-pinyin">
+    <div class="topbar">
+      <button class="back-btn" data-go="home" type="button">← 书院</button>
+      <h2 class="top-title">🅰️ 拼音认读馆</h2>
+      <span class="top-badge" id="pyBadge">⭐ 0</span>
+    </div>
+    <div class="tabs" id="pyTabs">
+      <button class="tab active" data-tab="card" type="button">卡片认读</button>
+      <button class="tab" data-tab="train" type="button">拼读小火车</button>
+      <button class="tab" data-tab="listen" type="button">听音辨音</button>
+      <button class="tab" data-tab="tone" type="button">标调小屋</button>
+    </div>
+
+    <div class="pane active" id="py-card">
+      <div class="subtabs" id="pyGroups"></div>
+      <div class="py-progress" id="pyCardProg"></div>
+      <div class="py-card" id="pyCardBox"></div>
+      <div class="py-card-actions">
+        <button class="btn ghost" id="pyPrev" type="button">← 上一个</button>
+        <button class="btn ghost" id="pyNext" type="button">下一个 →</button>
+      </div>
+      <div class="py-card-actions">
+        <button class="btn soft-red" id="pyUnfamiliar" type="button">😕 还不熟</button>
+        <button class="btn primary" id="pyKnown" type="button">✅ 我读对了</button>
+      </div>
+    </div>
+
+    <div class="pane" id="py-train"></div>
+    <div class="pane" id="py-listen"></div>
+    <div class="pane" id="py-tone"></div>
+  </section>
+
+  <!-- ================= 写字台 ================= -->
+  <section class="view" id="view-write">
+    <div class="topbar">
+      <button class="back-btn" data-go="home" type="button">← 书院</button>
+      <h2 class="top-title">🖌️ 写字台</h2>
+      <span class="top-badge kai-badge">楷书范字</span>
+    </div>
+    <div class="tabs" id="wrTabs">
+      <button class="tab active" data-tab="trace" type="button">笔顺跟写</button>
+      <button class="tab" data-tab="doctor" type="button">汉字小医生</button>
+      <button class="tab" data-tab="fill" type="button">选字填空</button>
+      <button class="tab" data-tab="print" type="button">打印字帖</button>
+    </div>
+    <div class="pane active" id="wr-trace">
+      <div class="chips" id="wrLevels"></div>
+      <div id="wrCharArea">
+        <div class="char-grid" id="wrGrid"></div>
+        <div class="trace-panel" id="tracePanel" hidden></div>
+      </div>
+    </div>
+    <div class="pane" id="wr-doctor"></div>
+    <div class="pane" id="wr-fill"></div>
+    <div class="pane" id="wr-print"></div>
+  </section>
+
+  <!-- ================= 诗词小馆 ================= -->
+  <section class="view" id="view-poem">
+    <div class="topbar">
+      <button class="back-btn" data-go="home" type="button">← 书院</button>
+      <h2 class="top-title">📜 诗词小馆</h2>
+      <span class="top-badge" id="pmBadge">⭐ 0</span>
+    </div>
+    <div class="tabs" id="pmTabs">
+      <button class="tab active" data-tab="shelf" type="button">诗词书架</button>
+      <button class="tab" data-tab="fill" type="button">补全诗句</button>
+      <button class="tab" data-tab="order" type="button">排诗句</button>
+      <button class="tab" data-tab="quiz" type="button">诗意问答</button>
+      <button class="tab" data-tab="scene" type="button">情境猜诗</button>
+    </div>
+    <div class="pane active" id="pm-shelf"></div>
+    <div class="pane" id="pm-fill"></div>
+    <div class="pane" id="pm-order"></div>
+    <div class="pane" id="pm-quiz"></div>
+    <div class="pane" id="pm-scene"></div>
+  </section>
+
+  <!-- ================= 复习本 ================= -->
+  <section class="view" id="view-review">
+    <div class="topbar">
+      <button class="back-btn" data-go="home" type="button">← 书院</button>
+      <h2 class="top-title">📒 小书童复习本</h2>
+      <span class="top-badge" id="rvBadge">0 项</span>
+    </div>
+    <div id="rvBody"></div>
+  </section>
+
+</main>
+
+<!-- 设置 -->
+<div class="mask" id="setMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h3 id="setTitle">⚙️ 设置</h3>
+    <div class="set-row">
+      <span>音效</span>
+      <div class="seg" id="setSound">
+        <button type="button" data-v="on">开</button>
+        <button type="button" data-v="off">关</button>
+      </div>
+    </div>
+    <div class="set-note">朗读使用内置的普通话示范音（晓晓），不联网也能听；录音跟读需要允许使用麦克风。</div>
+    <div class="set-btns">
+      <button class="btn ghost" id="setClose" type="button">关闭</button>
+      <button class="btn soft-red" id="setReset" type="button">重置全部记录</button>
+    </div>
+  </div>
+</div>
+
+<audio id="recAudio" preload="auto"></audio>
+<audio id="ttsAudio" preload="auto"></audio>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="printSheet"></div>
+
+<script>/*__DATA__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
