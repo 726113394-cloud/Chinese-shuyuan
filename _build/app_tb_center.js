@@ -78,6 +78,16 @@
     $('cReadNext').onclick = function () { st.q = pick(pool); cRead(); };
   }
 
+  function cHint(q) {
+    var D0 = D(), ch = q.c, w = (D0.words || []).find(function (x) { return x.w.indexOf(ch) >= 0; });
+    if (w) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>词语提示</b>：' + esc(w.w.split('').map(function (c) { return c === ch ? '（　）' : c; }).join('')) + '　读作 ' + esc(w.p) + '</div>';
+    var rj = (D0.riji || []).reduce(function (a, g) { return a.concat(g.items || []); }, []).find(function (x) { return x.t.indexOf(ch) >= 0; });
+    if (rj) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>句子提示</b>：「' + esc(rj.t.replace(ch, '（　）')) + '」</div>';
+    var line = (D0.poems || []).reduce(function (a, p) { return a.concat((p.lines || []).map(function (l) { return { l: l, t: p.title }; })); }, []).find(function (x) { return x.l.indexOf(ch) >= 0; });
+    if (line) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>诗句提示</b>：《' + esc(line.t) + '》里「' + esc(line.l.replace(ch, '（　）')) + '」</div>';
+    return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>提示</b>：这个字是「' + esc(ch) + '」——先照样子按笔顺写一遍，记住它。</div>';
+  }
+
   /* ---------- 写字：米字格手写 ---------- */
   function cWrite() {
     var pool = D().xiezi.reduce(function (a, u) { return a.concat(u.chars); }, []);
@@ -88,7 +98,7 @@
       $('cWNext').onclick = function () { st.q = null; cWrite(); };
       return;
     }
-    shell('✍️ 写字', '<p class="q-title" style="font-size:1.8em;letter-spacing:.08em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个汉字</p><div id="cGW"></div>');
+    shell('✍️ 写字', '<p class="q-title" style="font-size:1.8em;letter-spacing:.08em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个汉字</p>' + cHint(q) + '<div id="cGW"></div>');
     GridWrite.mount($('cGW'), q.c, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cWrite(); } });
   }
 
