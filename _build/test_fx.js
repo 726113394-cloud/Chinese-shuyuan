@@ -63,7 +63,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     };
     const url = 'file:///' + FILE.replace(/\\/g, '/');
     const waitReady = async function () { for (let i = 0; i < 240; i++) { await sleep(60); if (await evalJS('document.readyState') === 'complete' && await evalJS('typeof ywFx !== "undefined"')) break; } await sleep(400); };
-    const skipBoot = async function () { await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800); };
+    const skipBoot = async function () { await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800); };
     const stateOf = async function () { return await evalJS('(function(){var s=ywFx.getState();var st=null;try{st=JSON.parse(localStorage.getItem("ywState.v1")||"null");}catch(e){}return {motion:s.motion,render:s.render,eff:s.effectiveMotion,reduced:s.reduced,glass:s.glass,ambient:s.ambient,confetti:s.confetti,html:document.documentElement.className,body:document.body.className,saved:st?{motion:st.motion,render:st.render}:null};})()'); };
 
     await send('Page.enable'); await send('Runtime.enable');
@@ -206,7 +206,9 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await shot('fx_09_liquid_home_desktop');
 
     /* 鼠标 3D 倾斜只在非液态玻璃时生效：先切到标准渲染（动效仍为丰富） */
-    await evalJS('ywFx.setRender(0)'); await sleep(950);
+    await evalJS('ywFx.setRender(0)');
+    for (let i = 0; i < 40; i++) { await sleep(150); const done = await evalJS('(function(){var c=document.querySelector("#view-home .card");if(!c)return false;var as=(c.getAnimations?c.getAnimations():[]).filter(function(a){return a.animationName==="fxCardIn";});return as.every(function(a){return a.playState==="finished"||a.playState==="idle";});})()'); if (done) break; }
+    await sleep(180);
     const cardR = await evalJS('(function(){var r=document.querySelector("#view-home .card").getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};})()');
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cardR.x + cardR.w * 0.82, y: cardR.y + cardR.h * 0.22 });
     await sleep(220);
