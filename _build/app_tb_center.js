@@ -43,13 +43,17 @@
     ['fill', '🖊️ 填空', '日积月累上下句 / 古诗接句填空'],
     ['mem', '🧠 背记', '分步遮挡：首字提示 → 句首提示 → 全遮背'],
     ['dictation', '📝 默写', '整首古诗/文言文默写，逐字比对'],
-    ['exam', '📋 考试题型', '字音、注释、选字、出处、上下句四选一']
+    ['exam', '📋 考试题型', '字音、注释、选字、出处、上下句四选一'],
+    ['jy', '📝 积累与运用', '按课文选 · 老师可组卷布置作业 · 共 189 题']
   ];
   function tbCenterMenu() {
     st.mode = null; document.getElementById('tbBadge').textContent = '四上';
     $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>📚 四年级上册 · 专项练习</span><span>点专项直接开始做题</span></div><p class="q-sub">选择一个专项，进去就是题目；想不起来时提交后再看答案。</p>' +
       '<div class="opts" style="grid-template-columns:repeat(2,1fr)">' + MODES.map(function (m) { return '<button type="button" class="opt" data-cmode="' + m[0] + '" style="text-align:left;padding:12px 10px"><b>' + m[1] + '</b><small style="display:block;font-size:.74em;font-weight:400;opacity:.8">' + m[2] + '</small></button>'; }).join('') + '</div><div class="next-row"><button type="button" class="btn ghost sm" id="cBackGrade">← 换年级</button></div></div>';
-    $$('#tbBody [data-cmode]').forEach(function (b) { b.addEventListener('click', function () { st.mode = b.dataset.cmode; st.q = null; st.step = 0; st.poemIdx = Math.floor(Math.random() * D().poems.length); tbMode(); }); });
+    $$('#tbBody [data-cmode]').forEach(function (b) { b.addEventListener('click', function () {
+      if (b.dataset.cmode === 'jy' && typeof jyEnter === 'function') { st.mode = null; jyEnter(); return; }
+      st.mode = b.dataset.cmode; st.q = null; st.step = 0; st.poemIdx = Math.floor(Math.random() * D().poems.length); tbMode();
+    }); });
     $('cBackGrade').addEventListener('click', tbRenderBooks);
   }
   function shell(title, html) {
