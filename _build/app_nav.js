@@ -1,26 +1,13 @@
-/* 导航修正：返回键按层级上一级，而不是一律回首页 */
+/* 导航修正：左上角返回键按层级返回；诗词详情/非书架返回书架 */
 'use strict';
 (function () {
   if (typeof document === 'undefined') return;
-  var lvl = 0; // 0 选年级 1 专项菜单 2 专项练习
-  function label(t) { var b = document.querySelector('#view-tb .back-btn'); if (b) b.textContent = t; }
-  if (typeof tbRenderBooks === 'function') {
-    var oBooks = tbRenderBooks;
-    tbRenderBooks = function () { lvl = 0; label('← 书院'); oBooks(); };
-  }
-  if (typeof tbCenterMenu === 'function') {
-    var oMenu = tbCenterMenu;
-    tbCenterMenu = function () { lvl = 1; label('← 选年级'); oMenu(); };
-  }
-  if (typeof tbMode === 'function') {
-    var oMode = tbMode;
-    tbMode = function () { lvl = 2; label('← 换专项'); oMode(); };
-  }
   document.addEventListener('click', function (e) {
     var tbBack = e.target.closest && e.target.closest('#view-tb .back-btn');
     if (tbBack) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (lvl >= 2) tbCenterMenu(); else if (lvl === 1) tbRenderBooks(); else showView('home');
+      if (typeof window.tbBack === 'function') window.tbBack();
+      else showView('home');
       return;
     }
     var pmBack = e.target.closest && e.target.closest('#view-poem .back-btn');
