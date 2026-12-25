@@ -10,9 +10,21 @@
 (function () {
   if (typeof window === 'undefined') return;
   var HELP_AFTER = 3;
+  var SIZE = 300;        /* 画布逻辑坐标 300×300 */
+  var BACK = 720;        /* 画布实际像素 720×720（2.4 倍，高清屏下线条与示范字也清晰） */
+  var TRACE_Y = 900;     /* 楷书数据坐标 → 画面坐标：y画面 = 900 - y数据（与写字台笔顺跟写一致） */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function dist(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }
-  function toCanvas(p) { return [p[0] / 1024 * 300, (1 - p[1] / 1024) * 300]; }
+  function toCanvas(p) { var k = SIZE / 1024; return [p[0] * k, (TRACE_Y - p[1]) * k]; }
+  var outlineCache = {};
+  function outlinePaths(ch, data) {
+    var hit = outlineCache[ch];
+    if (hit) return hit;
+    var arr = [];
+    for (var i = 0; i < data.s.length; i++) arr.push(new Path2D(data.s[i]));
+    outlineCache[ch] = arr;
+    return arr;
+  }
   window.GridWrite = {
     HELP_AFTER: HELP_AFTER,
     mount: function (el, text, opts) {
@@ -46,15 +58,31 @@
 
         el.innerHTML = '<div class="gw" style="margin:8px 0">' + chips +
           '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">' +
-          '<div class="gw-wrap" style="position:relative;flex:0 0 auto;width:240px;height:240px;max-width:100%;background:#fffdf7;border:2px solid #c9a66b;border-radius:8px;overflow:hidden">' +
-            (guided ? '<span class="gw-ghost" aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:KaiTi,STKaiti,\'AR PL UKai CN\',serif;font-size:198px;line-height:1;color:rgba(43,33,22,.15);pointer-events:none;user-select:none;z-index:0">' + esc(ch) + '</span>' : '') +
-            '<canvas class="gw-c" width="300" height="300" style="position:relative;z-index:1;display:block;width:100%;height:100%;background:transparent;touch-action:none"></canvas>' +
+          '<div class="gw-wrap" style="position:relative;flex:0 0 auto;width:240px;max-width:100%;box-sizing:border-box;background:#fffdf7;border:2px solid #c9a66b;border-radius:8px;overflow:hidden">' +
+            '<div style="width:100%;padding-top:100%" aria-hidden="true"></div>' +
+            (guided ? '<span class="gw-ghost" aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;opacity:0;pointer-events:none;user-select:none">' + esc(ch) + '</span>' : '') +
+            '<canvas class="gw-c" width="' + BACK + '" height="' + BACK + '" style="position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;background:transparent;touch-action:none"></canvas>' +
           '</div>' +
           '<div style="flex:1;min-width:150px"><p class="gw-msg" style="font-weight:700;min-height:2.6em;color:' + stateColor + '">' + esc(state) + '</p>' + (S.msg ? '<p class="gw-err" style="color:' + (guided ? '#c3472f' : '#d9534f') + ';font-weight:600;line-height:1.6">' + esc(S.msg) + '</p>' : '') + hint +
           '<div class="next-row" style="margin-top:6px"><button type="button" class="btn soft-green sm" id="gwOk"' + (S.done && !S.finished ? '' : ' disabled') + '>确认这个字</button><button type="button" class="btn ghost sm" id="gwUndo"' + (S.strokes.length ? '' : ' disabled') + '>撤回一笔</button><button type="button" class="btn ghost sm" id="gwUndoChar"' + ((S.confirmed.length || S.strokes.length) ? '' : ' disabled') + '>撤回整字</button>' + (S.finished ? '<button type="button" class="btn primary sm" id="gwCheck">检验</button>' : '') + '</div></div></div></div>';
 
         var cv = el.querySelector('.gw-c'), ctx = cv.getContext('2d');
-        ctx.clearRect(0, 0, 300, 300);
+        var sc = BACK / SIZE;
+        ctx.setTransform(sc, 0, 0, sc, 0, 0);
+        ctx.clearRect(0, 0, SIZE, SIZE);
+
+        /* 看过答案后：淡淡的目标字直接用笔顺库的楷书轮廓画在这块画布上，
+           与下面的橙色笔顺中线共用同一套坐标（900 基线）和同一个缩放，
+           不依赖设备上的楷体字体，任何宽度/长宽比/缩放下都与橙色笔顺严丝合缝 */
+        if (guided && data && data.s && data.s.length && typeof Path2D === 'function') {
+          var gk = BACK / 1024, gpaths = outlinePaths(ch, data);
+          ctx.save();
+          ctx.setTransform(gk, 0, 0, -gk, 0, gk * TRACE_Y);
+          ctx.fillStyle = 'rgba(43,33,22,.16)';
+          for (var gi = 0; gi < gpaths.length; gi++) ctx.fill(gpaths[gi]);
+          ctx.restore();
+        }
+
         ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#d9534f'; ctx.setLineDash([5, 5]); ctx.beginPath();
         ctx.moveTo(150, 0); ctx.lineTo(150, 300); ctx.moveTo(0, 150); ctx.lineTo(300, 150); ctx.moveTo(0, 0); ctx.lineTo(300, 300); ctx.moveTo(300, 0); ctx.lineTo(0, 300); ctx.stroke(); ctx.restore();
 
@@ -87,8 +115,8 @@
         if (S.finished || !data) return;
 
         var drawing = null;
-        function pos(e) { var r = cv.getBoundingClientRect(); var x = (e.clientX - r.left) * (300 / r.width), y = (e.clientY - r.top) * (300 / r.height); return [Math.max(0, Math.min(300, x)), Math.max(0, Math.min(300, y))]; }
-        function toH(p) { return [p[0] / 300 * 1024, (1 - p[1] / 300) * 1024]; }
+        function pos(e) { var r = cv.getBoundingClientRect(); var x = (e.clientX - r.left) * (SIZE / r.width), y = (e.clientY - r.top) * (SIZE / r.height); return [Math.max(0, Math.min(SIZE, x)), Math.max(0, Math.min(SIZE, y))]; }
+        function toH(p) { return [p[0] / SIZE * 1024, TRACE_Y - p[1] / SIZE * 1024]; }
         function bindCanvas() {
           cv.onpointerdown = function (e) { if (S.finished || data === null) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} drawing = [pos(e)]; };
           cv.onpointermove = function (e) { if (!drawing) return; var p = pos(e), last = drawing[drawing.length - 1]; if (dist(p, last) >= 2) drawing.push(p); renderLive(); };
