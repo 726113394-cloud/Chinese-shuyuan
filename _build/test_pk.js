@@ -76,6 +76,8 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
 
     /* 统一已知档案：正确率 75%、延迟 1.0 秒，便于控制变量（真实成绩数据不变） */
     await evalJS('(function(){var C=window.__AI_CLASSES__;Object.keys(C).forEach(function(k){C[k].forEach(function(s){s.p=0.75;s.d=1.0;});});})()');
+    const pace = await evalJS('ywPk.pace()');
+    check('分身答题节奏配置：抢答 = 档案节奏 d × 3.2 秒 × 0.9~1.2（d=2.1 典型约 6.0~8.1 秒/题）；题卡 = (5400 + 字数 × 2700) × 0.85~1.2、最少 6 秒', pace.raceFactor === 3.2 && pace.raceMin === 3200 && pace.cardBase === 5400 && pace.cardPerChar === 2700 && pace.cardMin === 6000 && pace.cardMax === 19000, pace);
 
     /* ---------- 2. 入口与学号选人面板 ---------- */
     const entry = await evalJS('(function(){var c=document.getElementById("cardPk");return {exists:!!c,txt:c?c.innerText.replace(/\\s+/g," "):""};})()');
@@ -124,7 +126,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
 
     // 4a. 让 AI 答错（随机值 0.55 > 实际答对率 0.525）：不应提前结束这一题
     await evalJS('window.__origMR=Math.random;Math.random=function(){return 0.55;};');
-    await sleep(3700);
+    await sleep(4300);
     const aiWrong = await evalJS('(function(){var s=ywPk.getState();var box=document.getElementById("pkBox");return {title:document.querySelector("#pkBox .pkb-title").textContent,meHp:s.players[0].hp,aiHp:s.players[1].hp,aiRight:s.players[1].right,aiWrong:s.players[1].wrong,answeredMe:s.answers.me===undefined,optsEnabled:box.querySelectorAll("[data-pkopt]:not([disabled])").length,aiHud:box.querySelectorAll(".pkb-hpc")[1].innerText.replace(/\\s+/g," ")};})()');
     check('分身答错不提前结束：仍是第 1 题、学生还能作答，双方血量不变；AI 数据栏记录答错', /第 1 \/ 10 题/.test(aiWrong.title) && aiWrong.answeredMe === true && aiWrong.optsEnabled === 4 && aiWrong.meHp === 100 && aiWrong.aiHp === 100 && aiWrong.aiWrong >= 1 && aiWrong.aiRight === 0 && /答对 0/.test(aiWrong.aiHud), aiWrong);
 
@@ -193,7 +195,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await evalJS('document.getElementById("aiPkStart").click()'); await sleep(450);
     const card1 = await evalJS('(function(){var s=ywPk.getState(),box=document.getElementById("pkBox");return {title:document.querySelector("#pkBox .pkb-title").textContent,grid:!!document.querySelector("#pkGrid .gw-c"),tip:document.querySelector("#pkGrid .gw-tip")?document.querySelector("#pkGrid .gw-tip").textContent:"",hint:box.querySelector(".pkb-writehint")?box.querySelector(".pkb-writehint").textContent:"",hud:[...box.querySelectorAll(".pkb-hpc")].map(function(h){return h.innerText.replace(/\\s+/g," ");}),delays:window.__delays.slice(),mode:s.mode,qtype:s.q.type};})()');
     check('个人题卡：第 1 / 8 题，米字格渲染并提示写错 3 次出示答案', /第 1 \/ 8 题/.test(card1.title) && card1.grid && /写错满 3 次会出示答案/.test(card1.tip) && /米字格/.test(card1.hint) && card1.mode === 'card' && card1.qtype === 'write', card1);
-    check('个人题卡分身大幅减速：首张等待在 5～23 秒之间', card1.delays.some(function (d) { return d >= 5000 && d <= 23000; }) && !card1.delays.some(function (d) { return d < 5000; }), card1.delays);
+    check('个人题卡分身大幅减速：首张等待在 6～23 秒之间（按字数放慢约三成）', card1.delays.some(function (d) { return d >= 6000 && d <= 23000; }) && !card1.delays.some(function (d) { return d < 6000; }), card1.delays);
     check('题卡 HUD 只显示我 / 学号 2 · 分身，并显示实战答对率与已放慢', /学号 2 · 分身/.test(card1.hud[1]) && /实战 5[23]%/.test(card1.hud[1]) && /已放慢/.test(card1.hud[1]) && /^🙋 我/.test(card1.hud[0]), card1.hud);
     await shot('pk_new_06_card');
     await evalJS('(function(){window.setTimeout=window.__origST;Math.random=window.__origMR;var b=document.getElementById("pkQuit");if(b)b.click();})()'); await sleep(300);
