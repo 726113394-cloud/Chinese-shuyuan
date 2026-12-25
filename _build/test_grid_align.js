@@ -99,7 +99,7 @@ function edgeErr(obs, exp) { return Math.max(Math.abs(obs.x0 - exp.x0), Math.abs
     await send('Page.navigate', { url: TARGET });
     for (let i = 0; i < 900; i++) { await sleep(100); if (await evalJS('document.readyState === "complete" && typeof GridWrite === "object" && typeof HANZI === "object"').catch(() => false)) break; }
     await sleep(400);
-    await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(900);
+    await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(900);
 
     /* 注入测试辅助：在固定定位的宿主里直接挂 GridWrite，模拟 3 次错笔触发出示答案，再从画布像素量两颗包围盒 */
     await evalJS('(function(){' +
