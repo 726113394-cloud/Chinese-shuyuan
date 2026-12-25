@@ -1189,6 +1189,78 @@ body.lg-on .modal{
   background:rgba(255,253,248,.86);-webkit-backdrop-filter:blur(26px) saturate(1.45);backdrop-filter:blur(26px) saturate(1.45);
 }
 
+/* ============================================================
+   💧 液态选片动效（仿照「网页液态玻璃」工程的 Dock / 分段胶囊）
+   静止时选中项是原来的实心墨色/彩色胶囊；切换瞬间它化为一枚浅色液态玻璃镜片：
+   高光、暖朱/冷蓝两缘色散、磨砂透光，带初速度弹簧滑行并随速度拉长压扁，到位后淡出、
+   新标签恢复成实心胶囊。仅切换的约 0.7 秒内有动画，停稳即止（无逐帧常驻）。
+   ============================================================ */
+.tabs,.seg{position:relative}
+.tabs>.tab,.seg>button{position:relative;z-index:1}
+html.fx-2 .seg button,html.fx-3 .seg button{transition:background .16s ease,color .16s ease,box-shadow .16s ease}
+.lg-pill-lens{
+  position:absolute;left:0;top:0;z-index:0;pointer-events:none;box-sizing:border-box;opacity:0;visibility:hidden;
+  background:linear-gradient(135deg,rgba(255,255,255,.88) 0%,rgba(255,246,232,.62) 46%,rgba(255,232,208,.58) 100%);
+  -webkit-backdrop-filter:blur(7px) saturate(1.65) brightness(1.08);backdrop-filter:blur(7px) saturate(1.65) brightness(1.08);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -2px 4px rgba(255,255,255,.55),
+    inset 2.5px 0 3px rgba(255,132,92,.34),
+    inset -2.5px 0 3px rgba(96,186,255,.42),
+    0 9px 20px rgba(94,60,30,.22),
+    0 2px 5px rgba(94,60,30,.13);
+  transition:opacity .16s ease,visibility 0s linear .16s;
+  will-change:transform,width,height;
+}
+.lg-pill-lens.show{opacity:1;visibility:visible;transition:none}
+.lg-pill-lens::after{
+  content:"";position:absolute;left:9%;right:9%;top:2px;height:38%;border-radius:999px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,0) 100%);
+}
+.lg-pill-lens::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.95;
+  background:linear-gradient(100deg,rgba(255,120,80,.30) 0%,rgba(255,255,255,0) 22%,rgba(255,255,255,0) 74%,rgba(255,196,110,.26) 88%,rgba(92,178,255,.32) 100%);
+  mix-blend-mode:normal;
+}
+/* 镜片滑行期间：所有标签/按钮的实心底褪去，文字统一成墨色（新选中项到位后再变白） */
+html.fx-2 .tabs.lg-pill-moving>.tab,
+html.fx-3 .tabs.lg-pill-moving>.tab,
+html.fx-2 .seg.lg-pill-moving>button,
+html.fx-3 .seg.lg-pill-moving>button{
+  background:transparent!important;background-image:none!important;color:#3a2f24!important;
+  border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html.fx-2 #setRender.lg-pill-moving>button,html.fx-3 #setRender.lg-pill-moving>button,
+html.fx-2 #setMotion.lg-pill-moving>button,html.fx-3 #setMotion.lg-pill-moving>button{
+  background:transparent!important;background-image:none!important;color:#3a2f24!important;
+  border-color:transparent!important;box-shadow:none!important;
+}
+/* 丰富动效：镜片多一层流动虹彩细边（纯 CSS 渐变，不额外跑脚本） */
+html.fx-3 .lg-pill-lens.show::before{animation:fxLensIris 1.15s ease-in-out infinite alternate}
+@keyframes fxLensIris{
+  from{opacity:.72;filter:saturate(1)}
+  to{opacity:1;filter:saturate(1.35) hue-rotate(-8deg)}
+}
+
+/* ============================================================
+   仿液态玻璃网页的翻页手感：页面与子面板用带轻微回弹的横向液体滑入
+   （液态玻璃渲染下玻璃是静态按需贴图，为了让玻璃始终贴合控件，只淡入不位移）
+   ============================================================ */
+@keyframes fxLiquidPageIn{
+  0%{opacity:0;transform:translate3d(34px,0,0) scale(.984)}
+  58%{opacity:1;transform:translate3d(-5px,0,0) scale(1.004)}
+  80%{transform:translate3d(2px,0,0) scale(1)}
+  100%{opacity:1;transform:none}
+}
+html.fx-2 .view.active{animation:fxLiquidPageIn .52s cubic-bezier(.2,.78,.24,1) both}
+html.fx-3 .view.active{animation:fxLiquidPageIn .72s cubic-bezier(.16,.8,.2,1) both}
+@keyframes fxPaneLiquidIn{from{opacity:0;transform:translate3d(16px,0,0)}to{opacity:1;transform:none}}
+html.fx-2 .pane.active{animation:fxPaneLiquidIn .32s cubic-bezier(.2,.8,.25,1) both}
+html.fx-3 .pane.active{animation:fxPaneLiquidIn .48s cubic-bezier(.16,.84,.24,1.04) both}
+@keyframes fxGlassFadeIn{from{opacity:0}to{opacity:1}}
+body.lg-on .view.active{animation:fxGlassFadeIn .34s ease both!important}
+body.lg-on .cards .card,body.lg-on .home-stats .stat-chip{animation:fxGlassFadeIn .46s ease both!important}
+
 /* 小屏细节 */
 @media (max-width:360px){
   .seg-fx button{font-size:12.5px;min-height:40px}
@@ -9011,6 +9083,8 @@ var PKFX = (function () {
                                 FS_GLASS 圆角 SDF 凸透镜折射 + 色散 + 菲涅尔亮边）
    最高级的场景底图与玻璃都由站台自己的数据生成：标题、模块卡片、
    POEMS 里的诗词竖排、九宫格印章等真实内容，DOM 文字始终留在最上层保持清晰。
+   ★ 液态玻璃只做「按需静态折射」：与「网页液态玻璃」工程定稿一致，不跑逐帧实时循环，
+     静止时不再重绘；只在切换页面、滚动、窗口/字体/布局变化时请求单帧重绘。
    ============================================================ */
 'use strict';
 (function () {
@@ -9020,13 +9094,13 @@ var PKFX = (function () {
   var MOTION_NOTES = [
     '关闭：不播放过渡与装饰动效，适合容易分心或需要省电的时候；按钮、答题、判分照常可用。',
     '简约：只保留最轻的淡入和按压反馈，不加任何装饰动效。',
-    '标准（默认）：卡片错峰入场、按钮涟漪、进度条流光、答对答错回弹、印章呼吸光晕。',
-    '丰富：在标准之上，加国风氛围粒子、卡片随鼠标 3D 倾斜、循环扫光、答对与高分礼花。'
+    '标准（默认）：卡片错峰入场、标签选中时液态选片轻滑、按钮涟漪、进度条流光、答对答错回弹、印章呼吸光晕。',
+    '丰富：在标准之上，加液态玻璃网页同款动效——选中胶囊拉伸成液态镜片的弹簧滑行、页面液体滑入，以及国风氛围粒子、卡片随鼠标 3D 倾斜、循环扫光、答对与高分礼花。'
   ];
   var RENDER_NOTES = [
     '标准：原来的暖纸底色，稳定省电，所有设备都流畅。',
     '高级：晨光流彩动态背景 + 首页玻璃卡片与悬浮控件（纯 CSS 磨砂，不依赖 WebGL，旧电脑也跑得动）。',
-    '液态玻璃：正在准备 WebGL2 液态折射…'
+    '液态玻璃：正在准备 WebGL2 按需折射…'
   ];
   var KAI = '"KaiTi","STKaiti","Kaiti SC","楷体","Noto Serif CJK SC",serif';
 
@@ -9498,11 +9572,7 @@ void main() {
     GL.ready = true; GL.contextLost = false; GL.failed = false;
     if (!resizeGlass()) return false;
     if (!GL.ready) return false;
-    if (!GL.timer) GL.timer = setInterval(function () {
-      if (!GL.active || !GL.ready || GL.contextLost || document.hidden) return;
-      measureShapes();
-      if (GL.shapesDirty && effMotion() < 2) kick();
-    }, 380);
+    /* 不再创建任何定时器 / 逐帧循环：玻璃是静态画面，由事件按需调用 kick() 单帧重绘 */
     return true;
   }
 
@@ -9668,36 +9738,22 @@ void main() {
     try { GL.glErr = gl.getError(); } catch (e) {}
   }
 
-  /* ---------- 循环：动效 ≥2 逐帧推进时间；0/1 只按需单帧重绘 ---------- */
-  function schedule() {
+  /* ---------- 按需单帧重绘（禁止逐帧实时刷新）----------
+     与「网页液态玻璃」工程定稿的 live=false 一致：GL.time 永远停在 0，
+     不推进时间、不挂常驻 rAF、不挂定时器。kick() 只在有事发生时请求一帧：
+     切换页面/标签、滚动、窗口或字体/布局变化；画完这一帧就停，静止时零重绘。 */
+  function kick() {
     if (!GL.ready || !GL.active || GL.contextLost) return;
     if (GL.raf) return;
-    GL.raf = requestAnimationFrame(loopGlass);
+    GL.raf = requestAnimationFrame(renderOnDemand);
   }
-  function kick() { schedule(); }
-  function loopGlass(ts) {
+  function renderOnDemand() {
     GL.raf = 0;
     if (!GL.ready || !GL.active || GL.contextLost || !GL.gl) return;
-    if (document.hidden) { GL.lastTs = 0; return; }
-    var eff = effMotion();
-    if (eff >= 2) {
-      var minDt = GL.software ? (eff >= 3 ? 48 : 66) : (eff >= 3 ? 15 : 32);
-      if (!GL.lastDraw || ts - GL.lastDraw >= minDt) {
-        var dt = GL.lastTs ? Math.min(0.06, Math.max(0, (ts - GL.lastTs) / 1000)) : 0;
-        GL.lastTs = ts;
-        GL.time += dt * (eff >= 3 ? 1.0 : 0.62);
-        if (!GL.lastMeasure || ts - GL.lastMeasure > 240) { measureShapes(); GL.lastMeasure = ts; }
-        renderGlass();
-        GL.frames++;
-        GL.lastDraw = ts;
-      }
-      schedule();
-    } else {
-      GL.lastTs = 0;
-      measureShapes();
-      renderGlass();
-      GL.frames++;
-    }
+    if (document.hidden) return;
+    measureShapes();
+    renderGlass();
+    GL.frames++;
   }
 
   /* ============================================================
@@ -9951,9 +10007,31 @@ void main() {
           }
         }
       }
-      if (GL.ready && GL.active) { GL.lastMeasure = 0; GL.shapeSig = ''; if (effMotion() < 2) kick(); }
+      /* 按需重绘：只有页面内容/类名/布局真的变了才请求一帧；液态选片自己的镜片节点与动画类不算 */
+      if (GL.ready && GL.active) {
+        var relevant = false;
+        for (var mi = 0; mi < muts.length && !relevant; mi++) {
+          var mu = muts[mi];
+          if (mu.type === 'attributes') {
+            var mt = mu.target;
+            if (mt && mt.classList && (mt.classList.contains('lg-pill-lens') || mt.classList.contains('lg-pill-moving'))) continue;
+            relevant = true;
+          } else if (mu.type === 'childList') {
+            var lists = [mu.addedNodes, mu.removedNodes];
+            for (var li = 0; li < lists.length && !relevant; li++) {
+              for (var ni = 0; ni < lists[li].length; ni++) {
+                var node = lists[li][ni];
+                if (node && node.nodeType === 1) {
+                  if (!node.classList || !node.classList.contains('lg-pill-lens')) { relevant = true; break; }
+                }
+              }
+            }
+          }
+        }
+        if (relevant) kick();
+      }
     });
-    try { mo.observe(app, { childList: true, subtree: true }); } catch (e) {}
+    try { mo.observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); } catch (e) {}
   }
 
   /* ============================================================
@@ -9962,7 +10040,7 @@ void main() {
   function glassNote() {
     if (render !== 2) return RENDER_NOTES[render] || RENDER_NOTES[0];
     if (document.body && document.body.classList.contains('lg-on')) {
-      return '液态玻璃：WebGL2 实时折射（套用「网页液态玻璃」工程的着色器与光学配方），逐帧渲染更耗电，旧电脑建议用「高级」。' + (GL.software ? '当前检测到软件渲染，已自动降低内部清晰度与帧率。' : '');
+      return '液态玻璃：WebGL2 按需折射（套用「网页液态玻璃」工程的着色器与光学配方）。不逐帧刷新——只在切换页面、滚动、窗口或布局变化时重绘一次，静止时不耗电。' + (GL.software ? '当前检测到软件渲染，已自动降低内部清晰度。' : '');
     }
     if (GL.failed) return '液态玻璃：这台设备暂时用不了（' + (GL.error || 'WebGL2 不可用') + '），已自动退回「高级」渲染，其余功能不受影响。';
     return RENDER_NOTES[2];
@@ -10014,6 +10092,7 @@ void main() {
     syncGlass();
     syncAmbient();
     paintSettings();
+    if (window.ywGlassMotion && window.ywGlassMotion.sync) window.ywGlassMotion.sync();
     if (GL.ready && GL.active) { GL.lastMeasure = 0; measureShapes(); kick(); }
   }
   function setMotion(v) {
@@ -10046,12 +10125,11 @@ void main() {
   }
   function onScroll() {
     if (!GL.ready || !GL.active) return;
-    GL.lastMeasure = 0;
-    if (effMotion() < 2) { measureShapes(); if (GL.shapesDirty) kick(); }
+    kick();
   }
   function onVis() {
     if (document.hidden) return;
-    if (GL.ready && GL.active) { GL.lastTs = 0; GL.lastDraw = 0; GL.lastMeasure = 0; kick(); }
+    if (GL.ready && GL.active) kick();
     if (AMB.on && !AMB.raf) { AMB.last = 0; AMB.raf = requestAnimationFrame(ambientTick); }
   }
 
@@ -10069,6 +10147,10 @@ void main() {
     window.addEventListener('orientationchange', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVis);
+    /* 入场/切换动画结束、位置稳定后，按需补画一帧让玻璃贴合最终位置 */
+    document.addEventListener('animationend', function (e) {
+      if (GL.ready && GL.active && e.target && e.target.closest && e.target.closest('#app')) kick();
+    }, true);
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
       document.fonts.ready.then(function () { if (GL.ready) { paintSceneText(); kick(); } }).catch(function () {});
     }
@@ -10081,6 +10163,7 @@ void main() {
       glass: {
         ready: GL.ready, failed: GL.failed, active: GL.active, error: GL.error, backend: GL.backend, software: GL.software,
         scale: GL.scale, width: GL.W, height: GL.H, cssW: GL.cssW, cssH: GL.cssH,
+        mode: 'on-demand', realtime: false, timer: GL.timer, rafPending: !!GL.raf,
         time: Math.round(GL.time * 1000) / 1000, frames: GL.frames, renderCount: GL.renderCount, glErr: GL.glErr,
         shapes: GL.shapes.map(function (s) { return { kind: s.kind, x: s.x, y: s.y, w: s.w, h: s.h, bevel: s.bevel, tint: s.tint, tinted: s.tinted }; })
       },
@@ -10103,6 +10186,287 @@ void main() {
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initFx); else initFx();
+})();
+
+/* ===== app_glass_motion.js ===== */
+/* ============================================================
+   💧 液态选片动效（仿照「网页液态玻璃」工程的 Dock / 分段胶囊）
+   - 静止时：选中的标签是实心墨色胶囊（原有样式，零额外开销）
+   - 切换时：实心胶囊化作一片浅色液态玻璃镜片（高光 + 暖/冷色散边），
+     带初速度的阻尼弹簧滑向新标签，滑行中随速度横向拉伸、纵向压扁，
+     越过后轻微回弹吸附；到位后镜片淡出、新标签变回实心胶囊。
+   - 动效 2「标准」：轻量弹簧（小幅拉伸）；动效 3「丰富」：完整液态拉伸与柔光。
+     动效 0/1 或系统「减少动态效果」：不启用，保留原样静态切换。
+   - 只在切换的那 ~0.7 秒里跑 rAF，停稳即结束；不做任何常驻逐帧循环。
+   覆盖范围：各模块标签栏 .tabs（拼音/写字/诗词/教材同步）与设置面板 .seg。
+   ============================================================ */
+'use strict';
+(function () {
+  if (typeof document === 'undefined') return;
+
+  var PILL = { raf: 0, last: 0, active: 0, runs: 0, els: {}, seq: 0 };
+  var syncing = false, resizeT = 0;
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function fxState() {
+    try { if (window.ywFx && window.ywFx.getState) return window.ywFx.getState(); } catch (e) {}
+    return null;
+  }
+  function isTabs(el) { return el.classList.contains('tabs'); }
+  function keyOf(el) {
+    if (el.id) return el.id;
+    if (!el.dataset.gmKey) el.dataset.gmKey = 'gm' + (++PILL.seq);
+    return el.dataset.gmKey;
+  }
+  function activeBtn(el) {
+    var tabs = isTabs(el), i, c;
+    for (i = 0; i < el.children.length; i++) {
+      c = el.children[i];
+      if (tabs) { if (c.classList.contains('tab') && c.classList.contains('active')) return c; }
+      else if (c.tagName === 'BUTTON' && c.classList.contains('on')) return c;
+    }
+    return null;
+  }
+  function activeKey(el, btn) {
+    /* 只数真正的按钮（.tab / <button>），忽略镜片节点，保证容器重建前后键稳定 */
+    var tabs = isTabs(el), idx = 0, i, c;
+    for (i = 0; i < el.children.length; i++) {
+      c = el.children[i];
+      if (tabs ? c.classList.contains('tab') : c.tagName === 'BUTTON') {
+        if (c === btn) break;
+        idx++;
+      }
+    }
+    var tag = (btn.dataset && (btn.dataset.tab || btn.dataset.v || btn.dataset.tbtab)) || '';
+    return idx + ':' + tag;
+  }
+  function geomOf(el, btn) {
+    var c = el.getBoundingClientRect(), b = btn.getBoundingClientRect(), cs = getComputedStyle(el);
+    var bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+    var x = b.left - c.left - bl, y = b.top - c.top - bt, w = b.width, h = b.height;
+    return { cx: x + w / 2, cy: y + h / 2, w: w, h: h };
+  }
+  function ensureLens(s) {
+    var el = s.el, lens = null;
+    for (var i = 0; i < el.children.length; i++) { if (el.children[i].classList && el.children[i].classList.contains('lg-pill-lens')) { lens = el.children[i]; break; } }
+    if (!lens) {
+      lens = document.createElement('span');
+      lens.className = 'lg-pill-lens';
+      lens.setAttribute('aria-hidden', 'true');
+      el.insertBefore(lens, el.firstChild);
+    }
+    s.lens = lens;
+    var r;
+    if (isTabs(el)) r = Math.max(6, s.h / 2);
+    else {
+      var br = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12;
+      r = Math.max(2, Math.min(br - 2.5, Math.min(s.w, s.h) / 2));
+    }
+    s.radius = r;
+    lens.style.borderRadius = r.toFixed(2) + 'px';
+    return lens;
+  }
+  function paint(s) {
+    var lens = s.lens; if (!lens || !lens.isConnected) lens = ensureLens(s);
+    var moving = !!s.anim;
+    var speed = moving ? Math.abs(s.vx) : 0;
+    var maxSt = s.eff >= 3 ? 24 : 8;
+    var st = Math.min(maxSt, speed * (s.eff >= 3 ? 0.032 : 0.014));
+    var dw = s.w + st;
+    var dh = Math.max(16, s.h - Math.min(s.eff >= 3 ? 5 : 2.5, st * 0.18));
+    var biasLim = s.eff >= 3 ? 6 : 3;
+    var bias = clamp(s.vx * (s.eff >= 3 ? 0.012 : 0.006), -biasLim, biasLim);
+    if (!moving) { dw = s.w; dh = s.h; bias = 0; }
+    var left = s.cx - dw / 2 + bias;
+    var top = s.cy - dh / 2;
+    lens.style.width = dw.toFixed(2) + 'px';
+    lens.style.height = dh.toFixed(2) + 'px';
+    lens.style.transform = 'translate3d(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px,0)';
+  }
+  function restLens(s) {
+    s.vx = s.vy = s.vw = s.vh = 0;
+    paint(s);
+    /* 只在类真的存在时才动 classList：对不存在的类调用 remove 在 Chromium 里也会记一次 class 属性变更，
+       会被我们自己的 MutationObserver 再收回，形成无限同步风暴 */
+    if (s.lens && s.lens.classList.contains('show')) s.lens.classList.remove('show');
+    if (s.el && s.el.classList.contains('lg-pill-moving')) s.el.classList.remove('lg-pill-moving');
+  }
+  function copyTarget(s, t) { s.tx = t.cx; s.ty = t.cy; s.tw = t.w; s.th = t.h; }
+  function snapTo(s, t) { s.cx = s.tx = t.cx; s.cy = s.ty = t.cy; s.w = s.tw = t.w; s.h = s.th = t.h; }
+  function startAnim(s, t, eff, ak) {
+    var was = s.anim;
+    s.activeKey = ak; s.eff = eff;
+    copyTarget(s, t);
+    /* 丰富档：仿照液态玻璃网页的「黏滞慢速」弹簧（k 小、阻尼 0.8、约 0.9 秒滑行带轻微回弹）；
+       标准档：更轻快克制的弹簧 */
+    s.k = eff >= 3 ? 74 : 150;
+    s.zeta = eff >= 3 ? 0.80 : 0.90;
+    ensureLens(s);
+    if (!was) {
+      var boost = eff >= 3 ? 3.4 : 2.0;
+      s.vx = clamp((s.tx - s.cx) * boost, -900, 900);
+      s.vy = clamp((s.ty - s.cy) * 3.0, -600, 600);
+      s.vw = clamp((s.tw - s.w) * 1.8, -280, 280);
+      s.vh = clamp((s.th - s.h) * 1.8, -280, 280);
+      s.anim = true;
+      PILL.active++; PILL.runs++;
+    }
+    if (!s.el.classList.contains('lg-pill-moving')) s.el.classList.add('lg-pill-moving');
+    if (s.lens && !s.lens.classList.contains('show')) s.lens.classList.add('show');
+    paint(s);
+    if (!PILL.raf) { PILL.last = 0; PILL.raf = requestAnimationFrame(pillTick); }
+  }
+  function finishPill(s) {
+    if (!s.anim) return;
+    s.anim = false;
+    s.cx = s.tx; s.cy = s.ty; s.w = s.tw; s.h = s.th;
+    s.vx = s.vy = s.vw = s.vh = 0;
+    if (s.lens) { paint(s); if (s.lens.classList.contains('show')) s.lens.classList.remove('show'); }
+    if (s.el && s.el.classList.contains('lg-pill-moving')) s.el.classList.remove('lg-pill-moving');
+    if (PILL.active > 0) PILL.active--;
+  }
+  function stepSpring(pos, vel, target, k, c, h) {
+    vel += (-k * (pos - target) - c * vel) * h;
+    pos += vel * h;
+    return [pos, vel];
+  }
+  function pillTick(ts) {
+    PILL.raf = 0;
+    var dt = PILL.last ? Math.min(0.033, Math.max(0.001, (ts - PILL.last) / 1000)) : 0.016;
+    PILL.last = ts;
+    var any = false, k;
+    for (k in PILL.els) {
+      var s = PILL.els[k];
+      if (!s || !s.anim) continue;
+      if (!s.el || !s.el.isConnected || !s.el.getClientRects().length) { finishPill(s); continue; }
+      var c = 2 * Math.sqrt(s.k) * s.zeta, steps = 3, h = dt / steps, r, i;
+      for (i = 0; i < steps; i++) {
+        r = stepSpring(s.cx, s.vx, s.tx, s.k, c, h); s.cx = r[0]; s.vx = r[1];
+        r = stepSpring(s.cy, s.vy, s.ty, s.k, c, h); s.cy = r[0]; s.vy = r[1];
+        r = stepSpring(s.w, s.vw, s.tw, s.k * 1.12, c, h); s.w = r[0]; s.vw = r[1];
+        r = stepSpring(s.h, s.vh, s.th, s.k * 1.12, c, h); s.h = r[0]; s.vh = r[1];
+      }
+      var settled = Math.abs(s.cx - s.tx) < 0.35 && Math.abs(s.cy - s.ty) < 0.35
+        && Math.abs(s.w - s.tw) < 0.35 && Math.abs(s.h - s.th) < 0.35
+        && Math.abs(s.vx) < 12 && Math.abs(s.vy) < 12 && Math.abs(s.vw) < 20 && Math.abs(s.vh) < 20;
+      if (settled) finishPill(s);
+      else { paint(s); any = true; }
+    }
+    if (any) PILL.raf = requestAnimationFrame(pillTick);
+    else { PILL.last = 0; PILL.active = 0; }
+  }
+
+  /* 扫描当前页面上的标签栏 / 分段控件，处理静止定位、切换动画、布局变化 */
+  function sync() {
+    if (syncing) return;
+    syncing = true;
+    try {
+      var fx = fxState();
+      var eff = fx ? fx.effectiveMotion : 0;
+      var els = document.querySelectorAll('.tabs,.seg');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i], key = keyOf(el), btn = activeBtn(el), s = PILL.els[key];
+        var visible = !!(btn && el.getClientRects().length && btn.getClientRects().length);
+        if (!visible) {
+          if (s) {
+            if (s.anim) finishPill(s);
+            s.wasVisible = false;
+          }
+          continue;
+        }
+        var target = geomOf(el, btn), ak = activeKey(el, btn);
+        if (!s) {
+          s = { el: el, lens: null, activeKey: ak, anim: false, cx: target.cx, cy: target.cy, w: target.w, h: target.h, tx: target.cx, ty: target.cy, tw: target.w, th: target.h, vx: 0, vy: 0, vw: 0, vh: 0, k: 188, zeta: 0.9, eff: eff, radius: 12, wasVisible: true };
+          PILL.els[key] = s;
+          ensureLens(s); restLens(s);
+          continue;
+        }
+        var wasVisible = s.wasVisible !== false;
+        if (s.el !== el) {
+          /* 容器被整块重建（如教材同步切标签后重新渲染）：沿用旧位置作为起点 */
+          if (s.anim) finishPill(s);
+          var old = { cx: s.cx, cy: s.cy, w: s.w, h: s.h };
+          s.el = el; s.lens = null;
+          s.h = target.h; ensureLens(s);
+          var moved = Math.abs(old.cx - target.cx) > 0.5 || Math.abs(old.cy - target.cy) > 0.5 || Math.abs(old.w - target.w) > 0.5 || Math.abs(old.h - target.h) > 0.5;
+          if (eff >= 2 && wasVisible && moved && s.activeKey !== ak) {
+            s.cx = old.cx; s.cy = old.cy; s.w = old.w; s.h = old.h;
+            startAnim(s, target, eff, ak);
+          } else {
+            s.activeKey = ak; snapTo(s, target); ensureLens(s); restLens(s);
+          }
+          s.wasVisible = true;
+          continue;
+        }
+        s.wasVisible = true;
+        if (s.activeKey !== ak) {
+          if (eff >= 2 && wasVisible) {
+            startAnim(s, target, eff, ak);
+          } else {
+            if (s.anim) finishPill(s);
+            s.activeKey = ak; snapTo(s, target); ensureLens(s); restLens(s);
+          }
+          continue;
+        }
+        if (s.anim) {
+          if (eff < 2) { finishPill(s); snapTo(s, target); ensureLens(s); restLens(s); }
+          else s.eff = eff;
+          continue;
+        }
+        s.eff = eff;
+        ensureLens(s);
+        var drift = Math.abs(target.cx - s.cx) > 0.1 || Math.abs(target.cy - s.cy) > 0.1 || Math.abs(target.w - s.w) > 0.1 || Math.abs(target.h - s.h) > 0.1;
+        if (drift) { snapTo(s, target); ensureLens(s); }
+        restLens(s);
+      }
+    } finally { syncing = false; }
+  }
+
+  var watchTimer = 0;
+  function scheduleSync() {
+    if (watchTimer) return;
+    watchTimer = setTimeout(function () { watchTimer = 0; sync(); }, 0);
+  }
+  function init() {
+    sync();
+    try {
+      var mo = new MutationObserver(function () { sync(); });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    } catch (e) {}
+    document.addEventListener('click', function () { scheduleSync(); }, false);
+    /* 页面/面板入场动画结束、布局稳定后重新对齐镜片（动画中的 transform 会影响量到的矩形） */
+    document.addEventListener('animationend', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#app')) scheduleSync();
+    }, true);
+    window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(sync, 120); });
+    window.addEventListener('orientationchange', function () { clearTimeout(resizeT); resizeT = setTimeout(sync, 160); });
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(function () { sync(); }).catch(function () {});
+    }
+  }
+
+  window.ywGlassMotion = {
+    sync: sync,
+    getState: function () {
+      var list = [], k;
+      for (k in PILL.els) {
+        var s = PILL.els[k];
+        if (!s) continue;
+        list.push({
+          key: k, activeKey: s.activeKey, anim: !!s.anim, eff: s.eff,
+          x: Math.round((s.cx - s.w / 2) * 100) / 100, y: Math.round((s.cy - s.h / 2) * 100) / 100,
+          w: Math.round(s.w * 100) / 100, h: Math.round(s.h * 100) / 100,
+          vx: Math.round(s.vx), moving: !!(s.el && s.el.classList.contains('lg-pill-moving')),
+          show: !!(s.lens && s.lens.classList.contains('show')), visible: s.wasVisible !== false
+        });
+      }
+      return { raf: PILL.raf, moving: PILL.active, runs: PILL.runs, pills: list };
+    },
+    _internal: { PILL: PILL }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
