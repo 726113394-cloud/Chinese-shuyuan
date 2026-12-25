@@ -14,7 +14,7 @@
       opts = opts || {};
       var chars = Array.from(String(text || '')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); });
       var S = { idx: 0, confirmed: [], strokes: [], si: 0, done: false, msg: '', finished: false };
-      function cur() { return chars[S.idx] ? (window.HANZI && window.HANZI[chars[S.idx]]) : null; }
+      function cur() { var c = chars[S.idx]; if (!c) return null; try { if (typeof HANZI !== 'undefined' && HANZI[c]) return HANZI[c]; } catch (e) {} return (window.__HANZI4A && window.__HANZI4A[c]) || null; }
       function render() {
         var ch = chars[S.idx] || '';
         var data = cur();
