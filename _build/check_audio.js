@@ -36,7 +36,8 @@ function collectCandidates() {
 }
 
 function loadBank() {
-  const code = read('audio_tts.js') + '\n;globalThis.__TTS_BANK__=TTS_BANK;';
+  const real = fs.existsSync(path.join(DIR, 'audio_real.js')) ? read('audio_real.js') : '';
+  const code = read('audio_tts.js') + '\n' + real + '\n;globalThis.__TTS_BANK__=TTS_BANK;';
   const sb = {};
   vm.runInNewContext(code, sb);
   return sb.__TTS_BANK__ || {};
