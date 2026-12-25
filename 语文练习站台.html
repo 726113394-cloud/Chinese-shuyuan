@@ -829,6 +829,61 @@ body.boot-lock{overflow:hidden}
   .jy-fill-stem{font-size:17px}
   .jy-opt{font-size:14.5px;padding:9px 10px}
 }
+
+/* ============ 侧边栏（左上角书本按钮打开） ============ */
+.side-mask{
+  position:fixed;inset:0;z-index:9990;background:rgba(24,20,14,.46);
+  opacity:0;pointer-events:none;transition:opacity .25s ease;
+}
+body.side-open .side-mask{opacity:1;pointer-events:auto}
+body.side-open{overflow:hidden}
+.side-drawer{
+  position:fixed;top:0;left:0;bottom:0;z-index:9995;width:min(82vw,310px);
+  display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#fffaf0 0%,#fbf3e4 100%);
+  box-shadow:10px 0 34px rgba(40,30,15,.30);
+  transform:translateX(-105%);visibility:hidden;
+  transition:transform .28s cubic-bezier(.22,.9,.3,1),visibility .28s;
+  overflow-y:auto;box-sizing:border-box;
+}
+body.side-open .side-drawer{transform:none;visibility:visible}
+.side-head{display:flex;align-items:center;gap:10px;padding:2px 2px 14px;border-bottom:1px solid #eadfc9;margin-bottom:14px}
+.side-seal{
+  flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--kai);font-size:28px;font-weight:700;color:#fff;background:linear-gradient(145deg,#b93a24,#d9603f);
+  box-shadow:0 6px 14px rgba(185,58,36,.28);
+}
+.side-title{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.side-title b{font-family:var(--kai),var(--ui);font-size:21px;letter-spacing:1px;color:#2f2116}
+.side-title small{font-size:11.5px;color:var(--muted)}
+.side-close{
+  flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fffdf8;color:var(--ink2);
+  font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;
+}
+.side-nav{display:flex;flex-direction:column;gap:10px}
+.side-item{
+  display:flex;align-items:center;gap:11px;width:100%;padding:13px 12px;border-radius:18px;border:1.5px solid #eadfc9;background:#fffdf8;
+  text-align:left;cursor:pointer;box-shadow:0 4px 12px rgba(94,74,42,.06);font-family:inherit;
+  transition:transform .12s ease,border-color .12s ease,background .12s ease;
+}
+.side-item:active{transform:scale(.98)}
+@media(hover:hover){.side-item:hover{border-color:#d9b77a;background:#fff8ea}}
+.side-ico{flex:0 0 auto;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;background:#fff3dd}
+.side-home .side-ico{background:#fde9e1}
+.side-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.side-txt b{font-size:16px;font-weight:800;color:var(--ink)}
+.side-txt small{font-size:11.5px;color:var(--muted);line-height:1.45}
+.side-arrow{flex:0 0 auto;color:#b4a48a;font-weight:800}
+.side-foot{margin-top:auto;padding-top:18px;font-size:11.5px;color:#9b8b70;line-height:1.7;text-align:center}
+
+/* 手机：返回键和左上角菜单按钮同一行，返回键位于左上角 */
+@media (max-width:639px){
+  .view{padding-top:12px}
+  .topbar{padding-left:46px;gap:8px}
+  .home-fab{left:10px;top:12px;width:44px;height:44px;font-size:20px;z-index:75}
+  .top-title{font-size:19px}
+  .top-badge{padding:5px 9px;font-size:12px}
+}
 </style>
 <script>try { if (localStorage.getItem('ywBootSeen.v1') === '1') document.documentElement.className += ' boot-skip'; } catch (e) {}</script>
 </head>
@@ -843,8 +898,20 @@ body.boot-lock{overflow:hidden}
     <div class="boot-hint">轻点任意处跳过</div>
   </div>
 </div>
-<button class="home-fab" id="homeFab" type="button" title="回到书院" aria-label="回到书院">📖</button>
-<button class="set-fab" id="setFab" type="button" title="设置" aria-label="设置">⚙️</button>
+<button class="home-fab" id="homeFab" type="button" title="打开菜单" aria-label="打开菜单" aria-controls="sideDrawer" aria-expanded="false">📖</button>
+<div class="side-mask" id="sideMask" aria-hidden="true"></div>
+<aside class="side-drawer" id="sideDrawer" aria-label="书院菜单" aria-hidden="true">
+  <div class="side-head">
+    <div class="side-seal" aria-hidden="true">语</div>
+    <div class="side-title"><b>语文小书院</b><small>拼音 · 写字 · 古诗文</small></div>
+    <button class="side-close" id="sideClose" type="button" aria-label="关闭菜单">✕</button>
+  </div>
+  <nav class="side-nav" aria-label="快捷入口">
+    <button class="side-item side-home" id="sideHome" type="button"><span class="side-ico">🏠</span><span class="side-txt"><b>返回书院</b><small>回到首页，重新选模块</small></span><span class="side-arrow">→</span></button>
+    <button class="side-item" id="sideSettings" type="button"><span class="side-ico">⚙️</span><span class="side-txt"><b>设置</b><small>音效开关 · 重置全部记录</small></span><span class="side-arrow">→</span></button>
+  </nav>
+  <div class="side-foot">📱 可以离线使用；进度只保存在这台设备的浏览器里。</div>
+</aside>
 
 <main id="app">
 
@@ -2810,9 +2877,25 @@ function toast(msg, ms) {
   toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2200);
 }
 
+/* ---------- 侧边栏 ---------- */
+function openSidebar() {
+  document.body.classList.add('side-open');
+  const d = $('sideDrawer'), f = $('homeFab');
+  if (d) d.setAttribute('aria-hidden', 'false');
+  if (f) f.setAttribute('aria-expanded', 'true');
+}
+function closeSidebar() {
+  if (!document.body.classList.contains('side-open')) return;
+  document.body.classList.remove('side-open');
+  const d = $('sideDrawer'), f = $('homeFab');
+  if (d) d.setAttribute('aria-hidden', 'true');
+  if (f) f.setAttribute('aria-expanded', 'false');
+}
+
 /* ---------- 导航 ---------- */
 let currentView = 'home';
 function showView(name) {
+  closeSidebar();
   stopSpeak();
   if (currentView === 'pinyin' || currentView === 'write' || currentView === 'poem') {
     if (recState.mr && recState.mr.state === 'recording') { try { recState.mr.stop(); } catch (e) {} }
@@ -2843,8 +2926,12 @@ function initCore() {
     const g = e.target.closest('[data-go]');
     if (g) { e.preventDefault(); showView(g.dataset.go); }
   });
-  $('homeFab').addEventListener('click', function () { showView('home'); });
-  $('setFab').addEventListener('click', openSettings);
+  $('homeFab').addEventListener('click', openSidebar);
+  $('sideClose').addEventListener('click', closeSidebar);
+  $('sideMask').addEventListener('click', closeSidebar);
+  $('sideHome').addEventListener('click', function () { closeSidebar(); showView('home'); });
+  $('sideSettings').addEventListener('click', function () { closeSidebar(); openSettings(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSidebar(); });
   $('setClose').addEventListener('click', function () { $('setMask').hidden = true; });
   $('setMask').addEventListener('click', function (e) { if (e.target === $('setMask')) $('setMask').hidden = true; });
   $('setSound').addEventListener('click', function (e) {
@@ -4803,48 +4890,101 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
    米字格手写组件 GridWrite.mount(el, text, {onDone})
    - 手指/触控笔在米字格写；每一笔按目标字的笔顺中线校验（起笔、走向、收笔）
    - 写完一个字点「确认这个字」录入；可「撤回一笔」「撤回整字」
+   - 同一字连错 3 次：自动出示答案（淡淡的目标字）+ 当前笔顺橙色描红，
+     学生必须照着笔顺描出来才算过；onDone(ok, text, info) 的 info.helped 标记看过答案
    - 全部字确认后点「检验」通过；不出现键盘输入框
    ============================================================ */
 'use strict';
 (function () {
   if (typeof window === 'undefined') return;
+  var HELP_AFTER = 3;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function dist(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }
+  function toCanvas(p) { return [p[0] / 1024 * 300, (1 - p[1] / 1024) * 300]; }
   window.GridWrite = {
+    HELP_AFTER: HELP_AFTER,
     mount: function (el, text, opts) {
       opts = opts || {};
       var chars = Array.from(String(text || '')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); });
-      var S = { idx: 0, confirmed: [], strokes: [], si: 0, done: false, msg: '', finished: false };
+      var S = { idx: 0, confirmed: [], strokes: [], si: 0, done: false, msg: '', finished: false, fails: [], help: [] };
       function cur() { var c = chars[S.idx]; if (!c) return null; try { if (typeof HANZI !== 'undefined' && HANZI[c]) return HANZI[c]; } catch (e) {} return (window.__HANZI4A && window.__HANZI4A[c]) || null; }
+      function isGuided(idx) { return !!S.help[idx === undefined ? S.idx : idx]; }
+      function info() { return { helped: S.help.some(function (x) { return !!x; }), helpCount: S.help.filter(function (x) { return !!x; }).length, fails: S.fails.slice() }; }
+
       function render() {
         var ch = chars[S.idx] || '';
         var data = cur();
+        var guided = isGuided();
         var chips = '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">' + S.confirmed.map(function (c, i) { return '<span style="display:inline-block;min-width:1.5em;text-align:center;font-size:1.45em;font-family:KaiTi,STKaiti,serif;border-bottom:2px solid #2f9e6f;color:#2f9e6f">' + esc(c) + '</span>'; }).join('') +
-          (S.idx < chars.length ? '<span style="display:inline-block;min-width:1.5em;text-align:center;font-size:1.45em;color:#d9534f;border-bottom:2px dashed #d9534f">?</span>' : '') +
+          (S.idx < chars.length ? '<span style="display:inline-block;min-width:1.5em;text-align:center;font-size:1.45em;border-bottom:2px dashed ' + (guided ? '#e07a3f' : '#d9534f') + ';color:' + (guided ? '#c3472f' : '#d9534f') + ';font-family:KaiTi,STKaiti,serif">' + (guided ? esc(ch) : '?') + '</span>' : '') +
           Array.from({ length: Math.max(0, chars.length - S.idx - 1) }).map(function () { return '<span style="display:inline-block;min-width:1.5em;text-align:center;font-size:1.45em;border-bottom:2px solid #e5d8bd">　</span>'; }).join('') + '</div>';
-        var state = S.finished ? '全部写完了，点「检验」对答案' : (!data ? '这个字没有笔顺数据' : (S.done ? '✅ 这一字的笔顺全对，点「确认这个字」' : '在米字格里写第 ' + (S.idx + 1) + ' / ' + chars.length + ' 个字（已写 ' + S.si + ' / ' + data.m.length + ' 笔）'));
+
+        var state, stateColor = '#6b5a42';
+        if (S.finished) state = '全部写完了，点「检验」对答案';
+        else if (!data) state = '这个字没有笔顺数据';
+        else if (S.done) { state = '✅ 这一字的笔顺全对，点「确认这个字」'; stateColor = '#2f9e6f'; }
+        else if (guided) { state = '📖 答案已出示：照着橙色笔顺描第 ' + (S.idx + 1) + ' / ' + chars.length + ' 个字（第 ' + (S.si + 1) + ' / ' + data.m.length + ' 笔）'; stateColor = '#c3472f'; }
+        else state = '在米字格里写第 ' + (S.idx + 1) + ' / ' + chars.length + ' 个字（已写 ' + S.si + ' / ' + data.m.length + ' 笔）';
+
+        var hint = '';
+        if (!S.finished && data && !S.done && !guided) {
+          var used = S.fails[S.idx] || 0;
+          hint = '<p class="gw-tip" style="font-size:12.5px;color:#8a7a60;margin:2px 0 0;line-height:1.55">提示：笔顺写错满 ' + HELP_AFTER + ' 次会出示答案，再照着笔顺描出来。' + (used ? '（这个字已经错了 ' + used + ' 次）' : '') + '</p>';
+        }
+
         el.innerHTML = '<div class="gw" style="margin:8px 0">' + chips +
           '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">' +
-          '<canvas class="gw-c" width="300" height="300" style="width:240px;height:240px;border:2px solid #c9a66b;border-radius:8px;background:#fffdf7;touch-action:none;max-width:100%"></canvas>' +
-          '<div style="flex:1;min-width:150px"><p class="gw-msg" style="font-weight:700;min-height:2.6em;color:' + (S.done ? '#2f9e6f' : '#6b5a42') + '">' + esc(state) + '</p>' + (S.msg ? '<p style="color:#d9534f;font-weight:600">' + esc(S.msg) + '</p>' : '') +
+          '<div class="gw-wrap" style="position:relative;flex:0 0 auto;width:240px;height:240px;max-width:100%;background:#fffdf7;border:2px solid #c9a66b;border-radius:8px;overflow:hidden">' +
+            (guided ? '<span class="gw-ghost" aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:KaiTi,STKaiti,\'AR PL UKai CN\',serif;font-size:198px;line-height:1;color:rgba(43,33,22,.15);pointer-events:none;user-select:none;z-index:0">' + esc(ch) + '</span>' : '') +
+            '<canvas class="gw-c" width="300" height="300" style="position:relative;z-index:1;display:block;width:100%;height:100%;background:transparent;touch-action:none"></canvas>' +
+          '</div>' +
+          '<div style="flex:1;min-width:150px"><p class="gw-msg" style="font-weight:700;min-height:2.6em;color:' + stateColor + '">' + esc(state) + '</p>' + (S.msg ? '<p class="gw-err" style="color:' + (guided ? '#c3472f' : '#d9534f') + ';font-weight:600;line-height:1.6">' + esc(S.msg) + '</p>' : '') + hint +
           '<div class="next-row" style="margin-top:6px"><button type="button" class="btn soft-green sm" id="gwOk"' + (S.done && !S.finished ? '' : ' disabled') + '>确认这个字</button><button type="button" class="btn ghost sm" id="gwUndo"' + (S.strokes.length ? '' : ' disabled') + '>撤回一笔</button><button type="button" class="btn ghost sm" id="gwUndoChar"' + ((S.confirmed.length || S.strokes.length) ? '' : ' disabled') + '>撤回整字</button>' + (S.finished ? '<button type="button" class="btn primary sm" id="gwCheck">检验</button>' : '') + '</div></div></div></div>';
+
         var cv = el.querySelector('.gw-c'), ctx = cv.getContext('2d');
-        ctx.clearRect(0, 0, 300, 300); ctx.lineWidth = 2; ctx.strokeStyle = '#d9534f'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(150, 0); ctx.lineTo(150, 300); ctx.moveTo(0, 150); ctx.lineTo(300, 150); ctx.moveTo(0, 0); ctx.lineTo(300, 300); ctx.moveTo(300, 0); ctx.lineTo(0, 300); ctx.stroke(); ctx.setLineDash([]);
-        ctx.strokeStyle = '#d9534f'; ctx.lineWidth = 2; ctx.moveTo(150, 0); ctx.lineTo(150, 300); ctx.moveTo(0, 150); ctx.lineTo(300, 150); ctx.moveTo(0, 0); ctx.lineTo(300, 300); ctx.moveTo(300, 0); ctx.lineTo(0, 300); ctx.stroke();
+        ctx.clearRect(0, 0, 300, 300);
+        ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = '#d9534f'; ctx.setLineDash([5, 5]); ctx.beginPath();
+        ctx.moveTo(150, 0); ctx.lineTo(150, 300); ctx.moveTo(0, 150); ctx.lineTo(300, 150); ctx.moveTo(0, 0); ctx.lineTo(300, 300); ctx.moveTo(300, 0); ctx.lineTo(0, 300); ctx.stroke(); ctx.restore();
+
+        /* 看过答案后：当前笔顺橙色描红（绿点起笔，箭头收笔） */
+        if (guided && data && S.si < data.m.length) {
+          var gt = data.m[S.si].map(toCanvas);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(224,122,63,.78)'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); gt.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+          var tip = gt[gt.length - 1], prev = gt[Math.max(0, gt.length - 2)];
+          var ang = Math.atan2(tip[1] - prev[1], tip[0] - prev[0]);
+          ctx.fillStyle = 'rgba(224,122,63,.92)'; ctx.beginPath();
+          ctx.moveTo(tip[0], tip[1]);
+          ctx.lineTo(tip[0] - 15 * Math.cos(ang - 0.45), tip[1] - 15 * Math.sin(ang - 0.45));
+          ctx.lineTo(tip[0] - 15 * Math.cos(ang + 0.45), tip[1] - 15 * Math.sin(ang + 0.45));
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#2f9e6f'; ctx.beginPath(); ctx.arc(gt[0][0], gt[0][1], 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(S.si + 1), gt[0][0], gt[0][1] + 0.5);
+          ctx.restore();
+        }
+
+        /* 已经写对的笔画 */
         ctx.strokeStyle = '#2b2116'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         S.strokes.forEach(function (pts) { ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); });
+
         var okB = el.querySelector('#gwOk'); if (okB) okB.onclick = function () { if (!S.done) return; S.confirmed.push(chars[S.idx]); S.idx++; S.strokes = []; S.si = 0; S.done = false; S.msg = ''; if (S.idx >= chars.length) S.finished = true; render(); };
         var uB = el.querySelector('#gwUndo'); if (uB) uB.onclick = function () { if (!S.strokes.length) return; S.strokes.pop(); S.si = Math.max(0, S.si - 1); S.done = false; S.msg = ''; render(); };
         var uC = el.querySelector('#gwUndoChar'); if (uC) uC.onclick = function () { if (S.strokes.length) { S.strokes = []; S.si = 0; S.done = false; S.msg = ''; render(); return; } if (S.confirmed.length) { S.confirmed.pop(); S.idx = Math.max(0, S.idx - 1); S.finished = false; S.done = false; S.si = 0; S.strokes = []; S.msg = ''; render(); } };
-        var ck = el.querySelector('#gwCheck'); if (ck) ck.onclick = function () { var correct = S.confirmed.join('') === chars.join(''); if (opts.onDone) opts.onDone(correct, S.confirmed.join('')); };
+        var ck = el.querySelector('#gwCheck'); if (ck) ck.onclick = function () { var correct = S.confirmed.join('') === chars.join(''); if (opts.onDone) opts.onDone(correct, S.confirmed.join(''), info()); };
         if (S.finished || !data) return;
+
         var drawing = null;
         function pos(e) { var r = cv.getBoundingClientRect(); var x = (e.clientX - r.left) * (300 / r.width), y = (e.clientY - r.top) * (300 / r.height); return [Math.max(0, Math.min(300, x)), Math.max(0, Math.min(300, y))]; }
         function toH(p) { return [p[0] / 300 * 1024, (1 - p[1] / 300) * 1024]; }
-        cv.onpointerdown = function (e) { if (S.finished || data===null) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} drawing = [pos(e)]; };
-        cv.onpointermove = function (e) { if (!drawing) return; var p = pos(e), last = drawing[drawing.length - 1]; if (dist(p, last) >= 2) drawing.push(p); renderLive(); };
-        function renderLive() { render(); var c2 = el.querySelector('.gw-c'), x2 = c2.getContext('2d'); x2.strokeStyle = '#2b2116'; x2.lineWidth = 7; x2.lineCap = 'round'; x2.beginPath(); drawing.forEach(function (p, i) { if (i) x2.lineTo(p[0], p[1]); else x2.moveTo(p[0], p[1]); }); x2.stroke(); cv = c2; bindCanvas(); }
-        function bindCanvas() { cv.onpointerdown = function (e) { if (S.finished || data===null) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} drawing = [pos(e)]; }; cv.onpointermove = function (e) { if (!drawing) return; var p = pos(e), last = drawing[drawing.length - 1]; if (dist(p, last) >= 2) drawing.push(p); renderLive(); }; cv.onpointerup = up; cv.onpointercancel = function () { drawing = null; }; }
+        function bindCanvas() {
+          cv.onpointerdown = function (e) { if (S.finished || data === null) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} drawing = [pos(e)]; };
+          cv.onpointermove = function (e) { if (!drawing) return; var p = pos(e), last = drawing[drawing.length - 1]; if (dist(p, last) >= 2) drawing.push(p); renderLive(); };
+          cv.onpointerup = up;
+          cv.onpointercancel = function () { drawing = null; };
+        }
+        function renderLive() { render(); var c2 = el.querySelector('.gw-c'), x2 = c2.getContext('2d'); x2.strokeStyle = '#2b2116'; x2.lineWidth = 7; x2.lineCap = 'round'; x2.lineJoin = 'round'; x2.beginPath(); drawing.forEach(function (p, i) { if (i) x2.lineTo(p[0], p[1]); else x2.moveTo(p[0], p[1]); }); x2.stroke(); cv = c2; bindCanvas(); }
+
         function up(e) {
           if (!drawing) return; var pts = drawing; drawing = null;
           if (pts.length < 2) { S.msg = '这一笔太短了，写完整一笔'; render(); return; }
@@ -4853,10 +4993,30 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
           var ds = dist(s0, t0), de = dist(s1, t1); var sv = [s1[0] - s0[0], s1[1] - s0[1]], tv = [t1[0] - t0[0], t1[1] - t0[1]];
           var sl = Math.hypot(sv[0], sv[1]) || 1, tl = Math.hypot(tv[0], tv[1]) || 1; var cos = (sv[0] * tv[0] + sv[1] * tv[1]) / (sl * tl);
           var len = 0; for (var i = 1; i < pts.length; i++) len += dist(toH(pts[i]), toH(pts[i - 1]));
-          if (ds > 270 || de > 300 || cos < 0.25 || len < tl * 0.35) { S.msg = '这一笔位置或方向不对，笔顺也不对哦，再写一次'; render(); return; }
+          var guidedNow = isGuided();
+          if (guidedNow) {
+            /* 描红模式：手抖容错放大，但必须从绿点附近起笔、沿橙色笔顺方向描出来 */
+            if (ds > 430 || de > 500 || cos < -0.35 || len < tl * 0.18) {
+              S.msg = '还没描对：请从绿点开始，沿着橙色笔顺描到箭头那里（第 ' + (S.si + 1) + ' 笔）';
+              render(); return;
+            }
+            S.strokes.push(pts); S.si++; S.msg = ''; if (S.si >= data.m.length) S.done = true; render();
+            return;
+          }
+          if (ds > 270 || de > 300 || cos < 0.25 || len < tl * 0.35) {
+            S.fails[S.idx] = (S.fails[S.idx] || 0) + 1;
+            if (S.fails[S.idx] >= HELP_AFTER) {
+              S.help[S.idx] = true;
+              S.msg = '已经错了 ' + HELP_AFTER + ' 次，答案和笔顺已经给你啦！照着橙色的笔顺，从绿点开始一笔一笔描出来吧。';
+              render(); return;
+            }
+            var left = HELP_AFTER - S.fails[S.idx];
+            S.msg = '这一笔位置或方向不对，笔顺也不对哦，再写一次（还可以试 ' + left + ' 次，错满 ' + HELP_AFTER + ' 次会出示答案）';
+            render(); return;
+          }
           S.strokes.push(pts); S.si++; S.msg = ''; if (S.si >= data.m.length) S.done = true; render();
         }
-        cv.onpointerup = up; cv.onpointercancel = function () { drawing = null; };
+        bindCanvas();
       }
       render();
     }
@@ -4881,10 +5041,13 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   // 只开放四年级上册
   if (typeof TB_BOOKS !== 'undefined') TB_BOOKS.forEach(function (b) { b.ready = (b.id === 'yw-4a'); });
   var st = { mode: null, right: 0, asked: 0, q: null, step: 0, poemIdx: 0 };
+  var navLevel = 0; // 0 选年级 1 专项菜单 2 专项练习
+  function backLabel(t) { var b = document.querySelector('#view-tb .back-btn'); if (b) b.textContent = t; }
 
   /* ---------- 年级/册次选择 ---------- */
   tbEnter = function () { st.mode = null; showView('tb'); tbRenderBooks(); };
   tbRenderBooks = function () {
+    navLevel = 0; backLabel('← 书院');
     document.getElementById('tbBadge').textContent = '选年级';
     $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>📚 选择年级册次</span><span>人教版 2024 新编版</span></div>' +
       '<p class="q-sub">先选册次；目前四年级上册内容已完整，其余册次内容还在录入。</p><div class="opts" style="grid-template-columns:repeat(2,1fr)">' +
@@ -4913,20 +5076,20 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     ['jy', '📝 积累与运用', '按课文选 · 老师可组卷布置作业 · 共 189 题']
   ];
   function tbCenterMenu() {
+    navLevel = 1; backLabel('← 选年级');
     st.mode = null; document.getElementById('tbBadge').textContent = '四上';
-    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>📚 四年级上册 · 专项练习</span><span>点专项直接开始做题</span></div><p class="q-sub">选择一个专项，进去就是题目；想不起来时提交后再看答案。</p>' +
-      '<div class="opts" style="grid-template-columns:repeat(2,1fr)">' + MODES.map(function (m) { return '<button type="button" class="opt" data-cmode="' + m[0] + '" style="text-align:left;padding:12px 10px"><b>' + m[1] + '</b><small style="display:block;font-size:.74em;font-weight:400;opacity:.8">' + m[2] + '</small></button>'; }).join('') + '</div><div class="next-row"><button type="button" class="btn ghost sm" id="cBackGrade">← 换年级</button></div></div>';
+    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>📚 四年级上册 · 专项练习</span><span>点专项直接开始做题</span></div><p class="q-sub">选择一个专项，进去就是题目；想不起来时提交后再看答案。返回上一级请点左上角的「← 选年级」。</p>' +
+      '<div class="opts" style="grid-template-columns:repeat(2,1fr)">' + MODES.map(function (m) { return '<button type="button" class="opt" data-cmode="' + m[0] + '" style="text-align:left;padding:12px 10px"><b>' + m[1] + '</b><small style="display:block;font-size:.74em;font-weight:400;opacity:.8">' + m[2] + '</small></button>'; }).join('') + '</div></div>';
     $$('#tbBody [data-cmode]').forEach(function (b) { b.addEventListener('click', function () {
       if (b.dataset.cmode === 'jy' && typeof jyEnter === 'function') { st.mode = null; jyEnter(); return; }
       st.mode = b.dataset.cmode; st.q = null; st.step = 0; st.poemIdx = Math.floor(Math.random() * D().poems.length); tbMode();
     }); });
-    $('cBackGrade').addEventListener('click', tbRenderBooks);
   }
   function shell(title, html) {
-    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>' + title + '</span><span>四上 · 答对 ' + st.right + ' / ' + st.asked + '</span></div>' + html + '<div class="next-row" style="margin-top:8px"><button type="button" class="btn ghost sm" id="cMenu">← 换专项</button></div></div>';
-    $('cMenu').onclick = tbCenterMenu;
+    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>' + title + '</span><span>四上 · 答对 ' + st.right + ' / ' + st.asked + '</span></div>' + html + '</div>';
   }
   function tbMode() {
+    navLevel = 2; backLabel('← 换专项');
     if (st.mode === 'read') cRead();
     else if (st.mode === 'write') cWrite();
     else if (st.mode === 'dict') cDict();
@@ -4964,12 +5127,13 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     if (!st.q) st.q = pick(pool);
     var q = st.q;
     if (q.done) {
-      shell('✍️ 写字', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 笔顺和字形都写对了！' : '❌ 没有写完，正确写法：<b style="font-size:1.4em;font-family:KaiTi,serif">' + esc(q.c) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cWNext">下一题 →</button></div>');
+      var wMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对了！本题查看过答案，不计入答对，多写几遍记住这个字。' : '✅ 笔顺和字形都写对了！') : '❌ 没有写完，正确写法：<b style="font-size:1.4em;font-family:KaiTi,serif">' + esc(q.c) + '</b>（' + esc(q.p) + '）';
+      shell('✍️ 写字', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + wMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cWNext">下一题 →</button></div>');
       $('cWNext').onclick = function () { st.q = null; cWrite(); };
       return;
     }
     shell('✍️ 写字', '<p class="q-title" style="font-size:1.8em;letter-spacing:.08em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个汉字</p>' + cHint(q) + '<div id="cGW"></div>');
-    GridWrite.mount($('cGW'), q.c, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cWrite(); } });
+    GridWrite.mount($('cGW'), q.c, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cWrite(); } });
   }
 
   /* ---------- 听写：听录音，米字格写词语 ---------- */
@@ -4978,13 +5142,14 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     if (!st.q) st.q = pick(ws);
     var q = st.q;
     if (q.done) {
-      shell('🎧 听写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 听写正确！写出的词是：<b>' + esc(q.w) + '</b>' : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cDNext">下一题 →</button></div>');
+      var dMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对啦！本题不计入答对，再听几遍记住它：<b>' + esc(q.w) + '</b>' : '✅ 听写正确！写出的词是：<b>' + esc(q.w) + '</b>') : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）';
+      shell('🎧 听写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + dMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cDNext">下一题 →</button></div>');
       $('cDNext').onclick = function () { st.q = null; cDict(); };
       return;
     }
     shell('🎧 听写', '<p class="q-sub">先点「播放读音」听词语（可反复听），再在米字格里按听到的词语逐字写出来，写完点「检验」。</p><div class="next-row"><button type="button" class="btn primary" id="cDPlay">🔊 播放读音</button></div><div id="cGW"></div>');
     $('cDPlay').onclick = function () { speak(q.w); };
-    GridWrite.mount($('cGW'), q.w, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cDict(); } });
+    GridWrite.mount($('cGW'), q.w, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cDict(); } });
   }
 
   /* ---------- 拼写：看拼音，米字格写词语 ---------- */
@@ -4994,12 +5159,13 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     if (!st.q) st.q = pick(ws);
     var q = st.q;
     if (q.done) {
-      shell('🔤 拼写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 写对了！<b>' + esc(q.w) + '</b>' : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cSNext">下一题 →</button></div>');
+      var sMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对了！本题不计入答对，多写几遍记住它：<b>' + esc(q.w) + '</b>' : '✅ 写对了！<b>' + esc(q.w) + '</b>') : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）';
+      shell('🔤 拼写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + sMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cSNext">下一题 →</button></div>');
       $('cSNext').onclick = function () { st.q = null; cSpell(); };
       return;
     }
     shell('🔤 拼写', '<p class="q-title" style="font-size:1.6em;letter-spacing:.06em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个词语（' + Array.from(q.w).length + ' 个字）</p><div id="cGW"></div>');
-    GridWrite.mount($('cGW'), q.w, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cSpell(); } });
+    GridWrite.mount($('cGW'), q.w, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cSpell(); } });
   }
 
   /* ---------- 填空：米字格手写 ---------- */
@@ -5011,12 +5177,13 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     }
     var q = st.q;
     if (q.done) {
-      shell('🖊️ 填空', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 填空全对！<b>' + esc(q.full) + '</b>' : '❌ 正确原文：<b>' + esc(q.full) + '</b>') + '</div><div class="next-row"><button type="button" class="btn primary" id="cFNext">下一题 →</button></div>');
+      var fMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对啦！本题不计入答对，正确原文：<b>' + esc(q.full) + '</b>' : '✅ 填空全对！<b>' + esc(q.full) + '</b>') : '❌ 正确原文：<b>' + esc(q.full) + '</b>';
+      shell('🖊️ 填空', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + fMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cFNext">下一题 →</button></div>');
       $('cFNext').onclick = function () { st.q = null; cFill(); };
       return;
     }
     shell('🖊️ 填空', '<span class="pk-tag">' + esc(q.kind) + '</span><p class="q-title" style="font-size:1.3em;line-height:1.8">' + esc(q.q) + '</p><p class="q-sub">在米字格里按笔顺写出横线处的内容' + (q.tip ? '（出自 ' + esc(q.tip) + '）' : '') + '</p><div id="cGW"></div>');
-    GridWrite.mount($('cGW'), q.ans, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cFill(); } });
+    GridWrite.mount($('cGW'), q.ans, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cFill(); } });
   }
 
   /* ---------- 背记：分步遮挡 ---------- */
@@ -5046,12 +5213,13 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     if (!st.q) st.q = { id: p.id, done: false, ok: false };
     var q = st.q;
     if (q.done) {
-      shell('📝 默写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 默写全对！整篇字都按笔顺写完了！' : '❌ 没有写完，再练一遍。') + '</div><div class="next-row"><button type="button" class="btn primary" id="cDtNext">换一篇 →</button></div>');
+      var dtMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写完整篇了！本篇查看过答案，不计入答对、不加星，建议合上提示再完整默写一遍。' : '✅ 默写全对！整篇字都按笔顺写完了！') : '❌ 没有写完，再练一遍。';
+      shell('📝 默写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + dtMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cDtNext">换一篇 →</button></div>');
       $('cDtNext').onclick = function () { st.poemIdx = (st.poemIdx + 1) % D().poems.length; st.q = null; cDictation(); };
       return;
     }
     shell('📝 默写', '<p class="pd-title" style="margin:4px 0">' + esc(p.title) + '　<small>[' + esc(p.dynasty) + '] ' + esc(p.author) + '</small></p><p class="q-sub">' + esc(p.unit) + ' · ' + esc(p.type) + '　在米字格里逐字按笔顺默写全文（共 ' + Array.from(p.lines.join('')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).length + ' 个字）</p><div id="cGW"></div>');
-    GridWrite.mount($('cGW'), p.lines.join(''), { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); addStars(1); } else sfx(false); cDictation(); } });
+    GridWrite.mount($('cGW'), p.lines.join(''), { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) { st.right++; addStars(1); } sfx(true); } else sfx(false); cDictation(); } });
   }
 
   /* ---------- 考试题型（四选一） ---------- */
@@ -5074,32 +5242,26 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     if (!done) $$('#tbBody [data-eq]').forEach(function (b) { b.onclick = function () { EQ.done = true; EQ.chosen = b.dataset.eq; st.asked++; if (EQ.chosen === q.ans) { st.right++; sfx(true); } else sfx(false); cExam(); }; });
     else $('cEqNext').onclick = function () { EQ = null; cExam(); };
   }
+
+  /* 左上角返回键按层级返回：专项练习 → 专项菜单 → 选年级 → 书院 */
+  window.tbBack = function () {
+    if (navLevel >= 2) { st.mode = null; tbCenterMenu(); }
+    else if (navLevel === 1) { tbRenderBooks(); }
+    else { showView('home'); }
+  };
 })();
 
 /* ===== app_nav.js ===== */
-/* 导航修正：返回键按层级上一级，而不是一律回首页 */
+/* 导航修正：左上角返回键按层级返回；诗词详情/非书架返回书架 */
 'use strict';
 (function () {
   if (typeof document === 'undefined') return;
-  var lvl = 0; // 0 选年级 1 专项菜单 2 专项练习
-  function label(t) { var b = document.querySelector('#view-tb .back-btn'); if (b) b.textContent = t; }
-  if (typeof tbRenderBooks === 'function') {
-    var oBooks = tbRenderBooks;
-    tbRenderBooks = function () { lvl = 0; label('← 书院'); oBooks(); };
-  }
-  if (typeof tbCenterMenu === 'function') {
-    var oMenu = tbCenterMenu;
-    tbCenterMenu = function () { lvl = 1; label('← 选年级'); oMenu(); };
-  }
-  if (typeof tbMode === 'function') {
-    var oMode = tbMode;
-    tbMode = function () { lvl = 2; label('← 换专项'); oMode(); };
-  }
   document.addEventListener('click', function (e) {
     var tbBack = e.target.closest && e.target.closest('#view-tb .back-btn');
     if (tbBack) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (lvl >= 2) tbCenterMenu(); else if (lvl === 1) tbRenderBooks(); else showView('home');
+      if (typeof window.tbBack === 'function') window.tbBack();
+      else showView('home');
       return;
     }
     var pmBack = e.target.closest && e.target.closest('#view-poem .back-btn');
@@ -5124,7 +5286,10 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   if (typeof window === 'undefined') return;
   var CLASSES = window.__AI_CLASSES__ || {};
   var LS_KEY = 'aiPkLocalYwV1';
-  var MAX_Q = 12, Q_MS = 15000, HIT = 20, HP0 = 100;
+  /* 米字格书写更花时间：PK 已整体降难度——分身答对率下调、答题放慢、只扣学生 10 血 */
+  var MAX_Q_RACE = 10, MAX_Q_CARD = 8, Q_MS = 22000, HIT = 20, AI_HIT = 10, HP0 = 100;
+  function qLimit(mode) { return mode === 'card' ? MAX_Q_CARD : MAX_Q_RACE; }
+  function aiAccOf(stu) { var p = Number(stu && stu.p) || 0.6; return Math.max(0.25, Math.min(0.65, p * 0.7)); }
   var TIERS = [{ id: 'S', min: 90, icon: '👑' }, { id: 'A', min: 80, icon: '🥇' }, { id: 'B', min: 70, icon: '🥈' }, { id: 'C', min: 60, icon: '🥉' }, { id: 'D', min: -1e9, icon: '🌱' }];
   function tierOf(v) { v = Number(v) || 0; for (var i = 0; i < TIERS.length; i++) if (v >= TIERS[i].min) return TIERS[i]; return TIERS[TIERS.length - 1]; }
   function loadDb() { try { var d = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); if (d && d.students) return d; } catch (e) {} return { students: {} }; }
@@ -5148,7 +5313,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     ws.forEach(function (it) {
       var wrong = shuffle(ws.filter(function (x) { return x.w !== it.w; })).slice(0, 3).map(function (x) { return x.w; });
       if (wrong.length === 3) QPOOL.push({ cat: '词语表·看拼音选词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '这是四上词语表里的哪个词？', opts: shuffle([it.w].concat(wrong)), ans: it.w, tip: '「' + it.w + '」读作 ' + it.p + '。' });
-      QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（写在下面输入框）', ans: it.w, tip: '正确写法：' + it.w + '（' + it.p + '）' });
+      QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（在米字格里按笔顺写）', ans: it.w, tip: '正确写法：' + it.w + '（' + it.p + '）' });
     });
     // 写字表：看拼音写汉字（题卡）
     xz.forEach(function (u) { (u.chars || []).forEach(function (it) { QCARD.push({ type: 'write', cat: '写字·看拼音写汉字', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写汉字', ans: it.c, tip: '正确写法：' + it.c + '（' + it.p + '）' }); }); });
@@ -5224,15 +5389,15 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     if (!sel.meNo && arr.length) { /* keep */ }
     var me = arr.find(function (s) { return s.n === sel.meNo; });
     var rival = arr.find(function (s) { return s.n === sel.rivalNo; });
-    function card(s) { if (!s) return '<span style="color:#9b8b70">未选择</span>'; var db = loadDb(), r = db.students[keyOf(sel.cls, s)] || recOf(sel.cls, s).rec; return '<b>' + esc(s.m) + '</b> <small>' + esc(s.t) + ' · 正确率 ' + Math.round(s.p * 100) + '% · 延迟 ' + s.d + 's · 当前积分 ' + Math.round(r.rating) + ' · ' + r.played + ' 战 ' + r.wins + ' 胜</small>'; }
+    function card(s) { if (!s) return '<span style="color:#9b8b70">未选择</span>'; var db = loadDb(), r = db.students[keyOf(sel.cls, s)] || recOf(sel.cls, s).rec; return '<b>' + esc(s.m) + '</b> <small>' + esc(s.t) + ' · 档案正确率 ' + Math.round(s.p * 100) + '% · PK 实战约 ' + Math.round(aiAccOf(s) * 100) + '%（已降难度）· 当前积分 ' + Math.round(r.rating) + ' · ' + r.played + ' 战 ' + r.wins + ' 胜</small>'; }
     var h = '<h3>🤖 AI 分身 PK · 四年级上册</h3><div class="pk-row"><span>班级</span><select id="pkCls">' + Object.keys(CLASSES).map(function (c) { return '<option' + (c === sel.cls ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select><span class="pk-prog">成绩来源：作业过关墙语文场次</span></div>' +
       '<div class="pk-row"><span>我是</span><span class="pk-prog">点名字选择（' + arr.length + ' 人）</span></div><div class="pk-grid" id="pkMeGrid">' + arr.map(function (s) { return '<button type="button" class="pk-stu' + (s.n === sel.meNo ? ' on' : '') + '" data-me="' + s.n + '">' + esc(s.m) + '</button>'; }).join('') + '</div>' +
       '<div class="pk-card">我的档案：' + card(me) + '</div>' +
       '<div class="pk-row"><span>对手</span><button type="button" class="pk-btn" id="pkRec">✨ 给我推荐一个对手</button><button type="button" class="pk-btn" id="pkSelf">🪞 挑战自己</button><button type="button" class="pk-btn" id="pkRand">🎲 随机同学</button></div>' +
       '<div class="pk-card">对手档案：' + card(rival) + (sel.scale === 'multi' ? '<div class="pk-prog" style="margin-top:4px">多人个人赛：我会再自动配 1 位不同的同学一起同场血战（共 3 人）</div>' : '') + '</div>' +
-      '<div class="pk-row"><span>形式</span><select id="pkMode"><option value="race"' + (sel.mode === 'race' ? ' selected' : '') + '>⚡ 同题抢答（同一题，谁先答对谁攻击）</option><option value="card"' + (sel.mode === 'card' ? ' selected' : '') + '>🃏 个人题卡（各自独立题流互打）</option></select></div>' +
-      '<div class="pk-row"><span>人数</span><select id="pkScale"><option value="1v1"' + (sel.scale === '1v1' ? ' selected' : '') + '>1v1 个人赛</option><option value="multi"' + (sel.scale === 'multi' ? ' selected' : '') + '>多人个人赛（我 + 2 位分身）</option></select></div>' +
-      '<div class="pk-row"><button type="button" class="pk-btn pri" id="pkStart">开始 PK</button><button type="button" class="pk-btn" id="pkClose">关闭</button><span class="pk-prog">血量 ' + HP0 + ' · 答对一次攻击对方 ' + HIT + ' 点 · 每题 15 秒</span></div>';
+      '<div class="pk-row"><span>形式</span><select id="pkMode"><option value="race"' + (sel.mode === 'race' ? ' selected' : '') + '>⚡ 同题抢答（同一题，谁先答对谁攻击）</option><option value="card"' + (sel.mode === 'card' ? ' selected' : '') + '>🃏 个人题卡（米字格书写，各自独立题流；分身已减速）</option></select></div>' +
+      '<div class="pk-row"><span>人数</span><select id="pkScale"><option value="1v1"' + (sel.scale === '1v1' ? ' selected' : '') + '>1v1 个人赛</option><option value="multi"' + (sel.scale === 'multi' ? ' selected' : '') + '>多人个人赛（我 + 2 位分身，分身各 60 血）</option></select></div>' +
+      '<div class="pk-row"><button type="button" class="pk-btn pri" id="pkStart">开始 PK</button><button type="button" class="pk-btn" id="pkClose">关闭</button><span class="pk-prog">血量 ' + HP0 + ' · 你答对扣分身 ' + HIT + ' 血，分身答对只扣你 ' + AI_HIT + ' 血 · 同题抢答 ' + MAX_Q_RACE + ' 题（每题 ' + Math.round(Q_MS / 1000) + ' 秒）/ 个人题卡 ' + MAX_Q_CARD + ' 题 · 分身已放慢速度、降低正确率</span></div>';
     show(h);
     document.getElementById('pkCls').onchange = function (e) { sel.cls = e.target.value; sel.meNo = null; sel.rivalNo = null; showSel(); };
     $$('#pkMeGrid [data-me]').forEach(function (b) { b.onclick = function () { sel.meNo = b.dataset.me; if (sel.rivalNo === sel.meNo) sel.rivalNo = null; showSel(); }; });
@@ -5256,24 +5421,44 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   }
 
   /* ---------- 战斗 ---------- */
-  function aiDelay(ai) { return Math.max(700, Math.round((Number(ai.stu.d) || 2.2) * 1000 * (0.85 + Math.random() * 0.35))); }
-  function aiPick(ai, q) { if (Math.random() < (Number(ai.stu.p) || 0.6)) return q.ans; if (q.opts) { var w = q.opts.filter(function (o) { return o !== q.ans; }); return pick(w); } return '（答错）'; }
+  function aiAcc(ai) { return aiAccOf(ai.stu); }
+  function aiDelay(ai) {
+    var d = Number(ai.stu.d) || 2.2;
+    if (st && st.mode === 'card') {
+      /* 个人题卡要按笔顺手写：分身也按答案字数放慢到每张 6～20 秒，不再几秒抢一张 */
+      var ans = ai.q && ai.q.ans ? String(ai.q.ans) : '';
+      var cn = Array.from(ans).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).length || 1;
+      var base = Math.min(19000, 4200 + cn * 2100);
+      return Math.round(Math.max(5200, base * (0.85 + Math.random() * 0.35)));
+    }
+    return Math.max(3200, Math.round(d * 1000 * 2.4 * (0.9 + Math.random() * 0.3)));
+  }
+  function aiPick(ai, q) { if (Math.random() < aiAcc(ai)) return q.ans; if (q.opts) { var w = q.opts.filter(function (o) { return o !== q.ans; }); return pick(w); } return '（答错）'; }
   function startBattle() {
     var m = me(), d = listOf(sel.cls);
     var opps = [d.find(function (s) { return s.n === sel.rivalNo; })];
     if (sel.scale === 'multi') { var ex = d.find(function (s) { return s.n !== sel.meNo && s.n !== sel.rivalNo; }); if (ex) opps.push(ex); }
     st = { mode: sel.mode, cls: sel.cls, meStu: m, players: [], qNo: 0, q: null, answers: {}, wrongs: [], phase: 'answering', timer: null, aiTimers: [], startedAt: Date.now(), log: [] };
-    st.players.push({ id: 'me', name: m.m, isAI: false, hp: HP0, right: 0, wrong: 0, stu: m, alive: true });
-    opps.forEach(function (o, i) { st.players.push({ id: 'ai' + i, name: o.m + ' · 分身', isAI: true, hp: HP0, right: 0, wrong: 0, stu: o, alive: true }); });
+    st.players.push({ id: 'me', name: m.m, isAI: false, hp: HP0, maxHp: HP0, right: 0, wrong: 0, stu: m, alive: true });
+    var aiMax = opps.length > 1 ? 60 : HP0;
+    opps.forEach(function (o, i) { st.players.push({ id: 'ai' + i, name: o.m + ' · 分身', isAI: true, hp: aiMax, maxHp: aiMax, right: 0, wrong: 0, stu: o, alive: true }); });
     if (st.mode === 'race') nextRace(); else { st.myQueue = []; st.aiQ = {}; st.players.forEach(function (p) { if (p.isAI) { p.qi = 0; p.q = getQ('card'); scheduleAI(p, 0); } }); st.q = getQ('card'); st.answers = {}; renderCardBattle(); }
   }
   function aliveOpps(p) { return st.players.filter(function (x) { return x !== p && x.alive; }); }
-  function attack(attacker, target) {
+  function attack(attacker, target, amount) {
     if (!target || !target.alive) { var ops = aliveOpps(attacker); target = ops[0]; }
     if (!target) return;
-    target.hp = Math.max(0, target.hp - HIT);
+    var dmg = amount || HIT;
+    target.hp = Math.max(0, target.hp - dmg);
     if (target.hp <= 0) target.alive = false;
-    st.log.push(attacker.name + ' 答对，攻击 ' + target.name + ' −' + HIT);
+    st.log.push(attacker.name + ' 答对，攻击 ' + target.name + ' −' + dmg);
+  }
+  function aiAttackTarget(attacker) {
+    var meP = st.players[0];
+    var others = st.players.filter(function (x) { return x !== attacker && x.id !== 'me' && x.alive; });
+    if (meP && meP.alive && (!others.length || Math.random() < 0.72)) return meP;
+    if (others.length) return pick(others);
+    return (meP && meP.alive) ? meP : null;
   }
   function clearTimers() { if (st.timer) { clearTimeout(st.timer); st.timer = null; } (st.aiTimers || []).forEach(clearTimeout); st.aiTimers = []; }
 
@@ -5281,11 +5466,11 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   function nextRace() {
     clearTimers();
     if (checkEnd()) return;
-    if (st.qNo >= MAX_Q) { finish(); return; }
+    if (st.qNo >= qLimit('race')) { finish(); return; }
     st.qNo++; st.q = getQ(); st.answers = {}; st.phase = 'answering'; st.raceOver = false;
     renderRace();
     st.aiTimers = st.players.filter(function (p) { return p.isAI && p.alive; }).map(function (p) {
-      return setTimeout(function () { if (!st || st.phase !== 'answering' || st.raceOver) return; var q = st.q; var ans = aiPick(p, q); st.answers[p.id] = ans; if (ans === q.ans) { p.right++; st.raceOver = true; clearTimers(); attack(p, p); st.log.push('⚡ ' + p.name + ' 抢先答对！'); renderRace(true); st.timer = setTimeout(nextRace, 1300); } else { p.wrong++; renderRace(); if (allAIsDone()) { st.phase = 'done'; st.timer = setTimeout(nextRace, 1000); } } }, aiDelay(p));
+      return setTimeout(function () { if (!st || st.phase !== 'answering' || st.raceOver) return; var q = st.q; var ans = aiPick(p, q); st.answers[p.id] = ans; if (ans === q.ans) { p.right++; st.raceOver = true; clearTimers(); attack(p, st.players[0], AI_HIT); st.log.push('⚡ ' + p.name + ' 抢先答对！'); renderRace(true); st.timer = setTimeout(nextRace, 1300); } else { p.wrong++; renderRace(); if (allAIsDone()) { st.phase = 'done'; st.timer = setTimeout(nextRace, 1000); } } }, aiDelay(p));
     });
     st.timer = setTimeout(function () { if (!st || st.phase !== 'answering') return; st.phase = 'done'; clearTimers(); renderRace(true); st.timer = setTimeout(nextRace, 1300); }, Q_MS);
   }
@@ -5298,13 +5483,13 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   }
   function renderRace(reveal) {
     var q = st.q, ended = reveal || st.phase === 'done';
-    var hp = st.players.map(function (p) { return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '正确率 ' + Math.round(p.stu.p * 100) + '% · 延迟 ' + p.stu.d + 's' : '我') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / HP0 * 100) + '%"></i></div><small>' + p.hp + ' / ' + HP0 + ' 血</small></div>'; }).join('');
+    var hp = st.players.map(function (p) { var mx = p.maxHp || HP0; return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '实战答对率 ' + Math.round(aiAcc(p) * 100) + '% · 已放慢' : '我') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / mx * 100) + '%"></i></div><small>' + p.hp + ' / ' + mx + ' 血</small></div>'; }).join('');
     var opts = q.opts.map(function (o) { var cls = 'pk-opt'; if (ended) { if (o === q.ans) cls += ' right'; else if (o === st.answers.me) cls += ' wrong'; } return '<button type="button" class="' + cls + '" data-pkopt="' + esc(o) + '"' + (ended || st.answers.me !== undefined ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('');
     var msg = '';
     if (st.answers.me !== undefined && st.answers.me !== q.ans && !st.raceOver) msg = (allAIsDone() || ended) ? '这题没抢到，正确答案：' + esc(q.ans) : '答错了，看看对手能不能抢到…';
     if (st.raceOver) { var winner = st.players.find(function (p) { return st.answers[p.id] === q.ans; }); msg = (winner && winner.isAI ? winner.name + ' 抢先答对了！' : '✅ 你抢先答对了，攻击成功！') + ' 正确答案：' + esc(q.ans) + '。' + esc(q.tip || ''); }
     if (ended && !st.raceOver) msg = '时间到，正确答案：' + esc(q.ans) + '。' + esc(q.tip || '');
-    show('<h3>⚡ 同题抢答 · 第 ' + st.qNo + ' / ' + MAX_Q + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p><div class="pk-opts">' + opts + '</div>' + (msg ? '<div class="pk-mask"><b>' + msg + '</b></div>' : '') + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
+    show('<h3>⚡ 同题抢答 · 第 ' + st.qNo + ' / ' + qLimit('race') + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p><div class="pk-opts">' + opts + '</div>' + (msg ? '<div class="pk-mask"><b>' + msg + '</b></div>' : '') + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
     document.getElementById('pkQuit').onclick = function () { clearTimers(); st = null; closePk(); };
     if (!ended && st.answers.me === undefined) $$('#pkBox [data-pkopt]').forEach(function (b) { b.onclick = function () { raceAnswer(b.dataset.pkopt); }; });
   }
@@ -5312,27 +5497,27 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   /* --- 个人题卡 --- */
   function renderCardBattle() {
     var q = st.q, m = st.players[0];
-    var hp = st.players.map(function (p) { return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '答对 ' + p.right + ' 题 · 正确率 ' + Math.round(p.stu.p * 100) + '%' : '我 · 第 ' + (st.qNo + 1) + ' 题') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / HP0 * 100) + '%"></i></div><small>' + p.hp + ' / ' + HP0 + ' 血</small></div>'; }).join('');
+    var hp = st.players.map(function (p) { var mx = p.maxHp || HP0; return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '答对 ' + p.right + ' 题 · 实战答对率 ' + Math.round(aiAcc(p) * 100) + '% · 已放慢' : '我 · 第 ' + (st.qNo + 1) + ' 题') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / mx * 100) + '%"></i></div><small>' + p.hp + ' / ' + mx + ' 血</small></div>'; }).join('');
     var answerArea;
     if (q.type === 'write') {
-      answerArea = '<div id="pkGrid"></div><p class="pk-prog">书写型题卡：在米字格里按笔顺写出答案，写完点「检验」；答对攻击对手 ' + HIT + ' 点。</p>';
+      answerArea = '<div id="pkGrid"></div><p class="pk-prog">书写型题卡：在米字格里按笔顺写出答案，写完点「检验」；答对攻击对手 ' + HIT + ' 点。写错 3 次会出示答案，照着笔顺描出来也算完成。分身也在慢慢写，不用急～</p>';
     } else {
       answerArea = '<div class="pk-opts">' + q.opts.map(function (o) { return '<button type="button" class="pk-opt" data-cardopt="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
     }
-    show('<h3>🃏 个人题卡 · 第 ' + (st.qNo + 1) + ' / ' + MAX_Q + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p>' + answerArea + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
+    show('<h3>🃏 个人题卡 · 第 ' + (st.qNo + 1) + ' / ' + qLimit('card') + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p>' + answerArea + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
     document.getElementById('pkQuit').onclick = function () { clearTimers(); st = null; closePk(); };
-    if (q.type === 'write') { if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok) { cardAnswer(q.ans); } }); }
+    if (q.type === 'write') { if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok, text, info) { if (!st) return; cardAnswer(q.ans, !!(info && info.helped)); } }); }
     else $$('#pkBox [data-cardopt]').forEach(function (b) { b.onclick = function () { cardAnswer(b.dataset.cardopt); }; });
   }
-  function cardAnswer(opt) {
+  function cardAnswer(opt, helped) {
     if (!st || st.over) return;
     var q = st.q, m = st.players[0];
     var isRight = (q.type === 'write') ? (norm(opt) === norm(q.ans)) : (opt === q.ans);
     if (q.type === 'write') { } else $$('#pkBox [data-cardopt]').forEach(function (b) { b.disabled = true; if (b.dataset.cardopt === q.ans) b.classList.add('right'); else if (b.dataset.cardopt === opt) b.classList.add('wrong'); });
     st.qNo++;
-    if (isRight) { m.right++; m.hitTarget = aliveOpps(m)[0]; attack(m, aliveOpps(m)[0]); sfx(true); } else { m.wrong++; st.wrongs.push({ q: q, chosen: opt }); sfx(false); }
+    if (isRight) { m.right++; m.hitTarget = aliveOpps(m)[0]; attack(m, aliveOpps(m)[0]); sfx(true); if (helped) { st.log.push('📖 看了答案照着笔顺写出来了'); } } else { m.wrong++; st.wrongs.push({ q: q, chosen: opt }); sfx(false); }
     if (checkEnd()) return;
-    if (st.qNo >= MAX_Q) { st.over = true; clearTimers(); setTimeout(finish, 700); return; }
+    if (st.qNo >= qLimit('card')) { st.over = true; clearTimers(); setTimeout(finish, 700); return; }
     setTimeout(function () { if (!st || st.over) return; st.q = getQ('card'); renderCardBattle(); }, 750);
   }
   function scheduleAI(p) {
@@ -5344,7 +5529,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
       var tid = setTimeout(function () {
         if (!st || st.over || !p.alive) return;
         p.q = p.q || getQ('card'); var q = p.q, ans = aiPick(p, q);
-        if (ans === q.ans) { p.right++; attack(p, p.isAI && Math.random() < 0.5 ? st.players[0] : aliveOpps(p)[0]); }
+        if (ans === q.ans) { p.right++; attack(p, aiAttackTarget(p), AI_HIT); }
         else p.wrong++;
         p.q = getQ('card');
         if (st && st.mode === 'card') { renderCardBattle(); if (checkEnd()) return; }
