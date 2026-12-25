@@ -6,8 +6,19 @@
 <meta name="theme-color" content="#fbf3e4">
 <title>📖 语文小书院 · 拼音 · 写字 · 古诗文</title>
 <style>/*__CSS__*/</style>
+<script>try { if (localStorage.getItem('ywBootSeen.v1') === '1') document.documentElement.className += ' boot-skip'; } catch (e) {}</script>
 </head>
 <body>
+<div id="bootScreen" role="status" aria-live="polite" aria-label="正在打开语文小书院">
+  <div class="boot-inner">
+    <div class="boot-pic"><img id="bootPic" src="__BOOT_PIC__" alt="两只小猪撞在一起"></div>
+    <div class="boot-title">语文小书院</div>
+    <div class="boot-sub" id="bootSub">小猪正在撞开书院大门…</div>
+    <div class="boot-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bootBar"><div class="boot-fill" id="bootFill"></div></div>
+    <div class="boot-pct" id="bootPct">0%</div>
+    <div class="boot-hint">轻点任意处跳过</div>
+  </div>
+</div>
 <button class="home-fab" id="homeFab" type="button" title="回到书院" aria-label="回到书院">📖</button>
 <button class="set-fab" id="setFab" type="button" title="设置" aria-label="设置">⚙️</button>
 
