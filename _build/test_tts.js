@@ -60,9 +60,10 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     for (let i = 0; i < 150; i++) { await sleep(100); if (await evalJS('document.readyState') === 'complete') break; }
     await sleep(600);
 
-    /* 1. 内嵌音频库完整性：183 条，key 与清单完全一致，base64 解码后与磁盘 mp3 逐字节相同 */
+    /* 1. 内嵌音频库完整性：全站 412 条会朗读的文本全部有内置音频（旧 183 + 四上 232），且数据完好 */
+    const audit = require('./check_audio.js').audit();
     const bankInfo = await evalJS('(function(){var ks=Object.keys(TTS_BANK);var bad=[];return {count:ks.length,keys:ks};})()');
-    check('bank count = ' + phrases.length, bankInfo.count >= phrases.length, { got: bankInfo.count });
+    check('音频库 412 条 = 412 条可朗读文本，无遗漏', bankInfo.count === 412 && audit.candidateCount === 412 && audit.missing.length === 0 && audit.bad.length === 0, { bank: bankInfo.count, candidates: audit.candidateCount, missing: audit.missing.length, bad: audit.bad.length });
     const missing = phrases.filter(function (p) { return bankInfo.keys.indexOf(p.text) < 0; });
     check('every phrase present in TTS_BANK', missing.length === 0, missing.map(function (p) { return p.id + ':' + p.text; }));
     let bytesOk = 0;
@@ -71,7 +72,21 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
       const file = fs.readFileSync(path.join(DIR, 'tts_mp3', p.id + '.mp3'));
       if (Buffer.from(b64, 'base64').equals(file)) bytesOk++;
     }
-    check('all embedded mp3 bytes identical to source files', bytesOk === phrases.length, { bytesOk: bytesOk });
+    check('all embedded mp3 bytes identical to source files (old 183)', bytesOk === phrases.length, { bytesOk: bytesOk });
+    // 四上 232 条：解码后应与 tts_mp3_4a/t000..t231.mp3 逐字节相同
+    let f4Ok = 0, f4Total = 0;
+    const tbSrc = fs.readFileSync(path.join(DIR, 'data_tb4a.js'), 'utf8').replace(/^\uFEFF/, '');
+    const tbD = JSON.parse(tbSrc.slice(tbSrc.indexOf('const TB4A = ') + 'const TB4A = '.length, tbSrc.lastIndexOf(';')));
+    const seq = [];
+    tbD.words.forEach(function (w) { if (seq.indexOf(w.w) < 0) seq.push(w.w); });
+    tbD.poems.forEach(function (p) { const t = p.lines.join(''); if (seq.indexOf(t) < 0) seq.push(t); });
+    for (let i = 0; i < seq.length; i++) {
+      f4Total++;
+      const b64 = await evalJS('TTS_BANK[' + JSON.stringify(seq[i]) + ']');
+      const file = fs.readFileSync(path.join(DIR, 'tts_mp3_4a', 't' + String(i).padStart(3, '0') + '.mp3'));
+      if (Buffer.from(b64, 'base64').equals(file)) f4Ok++;
+    }
+    check('all 四上 232 embedded mp3 bytes identical to source files', f4Ok === 232 && f4Total === 232, { f4Ok: f4Ok, f4Total: f4Total });
 
     /* 2. 安装探针：统计是否走了旧的系统语音（speechSynthesis） */
     await evalJS('window.__ssUsed=0; if(window.speechSynthesis){var __orig=window.speechSynthesis.speak.bind(window.speechSynthesis); window.speechSynthesis.speak=function(u){window.__ssUsed++; try{__orig(u);}catch(e){}};}');
@@ -130,10 +145,33 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
       }
     }
 
-    /* 7. 不在库里的文本仍能回退系统语音 */
-    await evalJS('speak("这条文本不在音频库里")'); await sleep(200);
+    /* 7. 四上教材同步：跟读/听写/背记的喇叭也走内置音频，不走浏览器 TTS */
+    await evalJS('tbEnter()'); await sleep(300);
+    await evalJS('document.querySelector("#tbBody [data-tbbook=\\"yw-4a\\"]").click()'); await sleep(300);
+    await evalJS('document.querySelector("#tbBody [data-cmode=\\"read\\"]").click()'); await sleep(400);
+    await evalJS('document.getElementById("cReadPlay").click()'); await sleep(500);
+    const tbRead = await audioState();
+    check('四上跟读「听范读」播放内置音频', tbRead.hasSrc && tbRead.ssUsed === 0 && tbRead.duration > 0.6 && !tbRead.paused && tbRead.currentTime > 0.05, tbRead);
+    await evalJS('document.querySelector("#view-tb .back-btn").click()'); await sleep(300);
+    await evalJS('document.querySelector("#tbBody [data-cmode=\\"mem\\"]").click()'); await sleep(400);
+    await evalJS('document.getElementById("cMemSpeak").click()'); await sleep(550);
+    const tbMem = await audioState();
+    check('四上背记「听示范」整篇播放内置音频', tbMem.hasSrc && tbMem.ssUsed === 0 && tbMem.duration > 4 && !tbMem.paused && tbMem.currentTime > 0.05, tbMem);
+    await evalJS('showView("home")'); await sleep(150);
+
+    /* 8. 标点/空格变体（例如旧复习记录里的文本）也能命中内置音频库 */
+    await evalJS('speak(" 爸爸。 ")'); await sleep(350);
+    const alias = await audioState();
+    check('punctuation/space variant hits bank via alias (爸爸。)', alias.hasSrc && alias.ssUsed === 0 && alias.duration > 0.4 && !alias.paused, alias);
+    await evalJS('showView("home")'); await sleep(120);
+
+    /* 9. 不在库里的文本：只提示请老师带读，绝不回退浏览器 TTS */
+    await evalJS('window.__ttsMissing=[]; speak("这条文本不在音频库里")'); await sleep(250);
     const fb = await audioState();
-    check('unknown text falls back to speechSynthesis', fb.ssUsed === 1, fb);
+    const fbExtra = await evalJS('({missing:window.__ttsMissing.slice(),toast:document.getElementById("toast").textContent})');
+    check('unknown text never uses browser TTS (toast only)', fb.ssUsed === 0 && fbExtra.missing.length === 1 && /暂无内置示范音/.test(fbExtra.toast), { ssUsed: fb.ssUsed, missing: fbExtra.missing, toast: fbExtra.toast });
+    // 全页所有朗读走完后，speechSynthesis 一次都没有被调用
+    check('speechSynthesis was never called during the whole audio regression', (await evalJS('window.__ssUsed')) === 0, await evalJS('window.__ssUsed'));
 
     check('no page errors', errors.length === 0, errors);
   } finally {
