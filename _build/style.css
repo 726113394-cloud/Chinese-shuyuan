@@ -877,3 +877,26 @@ body.side-open .side-drawer{transform:none;visibility:visible}
   .top-title{font-size:19px}
   .top-badge{padding:5px 9px;font-size:12px}
 }
+
+/* ============ 老师期末卷（2026期末综合情境卷） ============ */
+.jy-paper-card{
+  background:linear-gradient(135deg,#fff7e6 0%,#fffdf8 55%,#eef8ff 100%);
+  border:1.5px solid #ecd7ae;margin-bottom:14px;
+}
+.jy-paper-card .jy-card-ico{background:#fff0cf}
+.jy-paperacts{display:flex;gap:8px;flex-wrap:wrap}
+.jy-paperacts .btn{flex:1 1 160px;min-height:46px;font-size:14.5px;padding:0 12px}
+.jy-papertag{background:#fff0cf;color:#8a5a12;border-color:#ecd7ae}
+.jy-passage{
+  background:linear-gradient(135deg,#fffaf0,#fffdf8);border:1px solid #ecdfc5;border-radius:16px;
+  padding:12px 13px;margin-bottom:10px;color:var(--ink2);font-size:14.5px;line-height:1.9;
+}
+.jy-passage-title{font-family:var(--kai),"KaiTi",var(--ui);font-size:17px;font-weight:800;color:#5a3d1c;margin-bottom:4px;text-align:center}
+.jy-passage p{margin:0 0 4px;text-indent:2em}
+.jy-passage p:last-child{margin-bottom:0;text-indent:0;font-size:13px;color:#8a765a}
+@media print{
+  .jy-ps-passage{font-size:10.5pt;line-height:1.75;margin:0 0 3mm;padding:2mm 3mm;border:0.3mm solid #999;border-radius:2mm;break-inside:avoid;page-break-inside:avoid}
+  .jy-ps-passage b{display:block;text-align:center;font-size:11.5pt;margin-bottom:1mm}
+  .jy-ps-passage p{margin:0 0 1mm;text-indent:2em}
+  .jy-ps-essay{font-size:10pt;color:#333;margin:2mm 0 0 5mm}
+}
