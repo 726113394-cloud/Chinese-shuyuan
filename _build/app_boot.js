@@ -64,7 +64,12 @@
       removed = true;
       if (el.parentNode) el.parentNode.removeChild(el);
     }
-    el.addEventListener('transitionend', remove, { once: true });
+    function onEnd(ev) {
+      if (ev.target !== el || ev.propertyName !== 'opacity') return;
+      el.removeEventListener('transitionend', onEnd);
+      remove();
+    }
+    el.addEventListener('transitionend', onEnd);
     setTimeout(remove, 700);
   }
 
