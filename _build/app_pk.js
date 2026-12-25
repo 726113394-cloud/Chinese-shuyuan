@@ -21,49 +21,58 @@
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  /* ---------- 四上题库（四选一） ---------- */
-  var QPOOL = [];
+  /* ---------- 四上考试题型题库：同题抢答用选择题型，个人题卡用书写题型 ---------- */
+  function norm(s) { return String(s || '').replace(/[\s，。！？；：、“”‘’（）()《》〈〉—…·,.!?;:'"\-]/g, ''); }
+  var QPOOL = [], QCARD = [];
   function buildPool() {
-    QPOOL = [];
+    QPOOL = []; QCARD = [];
     if (typeof TB4A === 'undefined') return;
-    var D = TB4A, ws = D.words || [], sz = D.shizi || [], ps = D.poems || [], rj = D.riji || [];
-    // 1 看拼音选词语
+    var D = TB4A, ws = D.words || [], sz = D.shizi || [], ps = D.poems || [], rj = D.riji || [], xz = D.xiezi || [];
+    // 词语表：看拼音选词语（抢答） / 看拼音写词语（题卡）
     ws.forEach(function (it) {
       var wrong = shuffle(ws.filter(function (x) { return x.w !== it.w; })).slice(0, 3).map(function (x) { return x.w; });
-      if (wrong.length === 3) QPOOL.push({ cat: '词语表', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '这是四上词语表里的哪个词？', opts: shuffle([it.w].concat(wrong)), ans: it.w, tip: '「' + it.w + '」读作 ' + it.p + '。' });
+      if (wrong.length === 3) QPOOL.push({ cat: '词语表·看拼音选词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '这是四上词语表里的哪个词？', opts: shuffle([it.w].concat(wrong)), ans: it.w, tip: '「' + it.w + '」读作 ' + it.p + '。' });
+      QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（写在下面输入框）', ans: it.w, tip: '正确写法：' + it.w + '（' + it.p + '）' });
     });
-    // 2 看字选读音
+    // 写字表：看拼音写汉字（题卡）
+    xz.forEach(function (u) { (u.chars || []).forEach(function (it) { QCARD.push({ type: 'write', cat: '写字·看拼音写汉字', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写汉字', ans: it.c, tip: '正确写法：' + it.c + '（' + it.p + '）' }); }); });
+    // 识字表：看字选读音（抢答）
     var used = {};
     sz.forEach(function (it) {
       if (used[it.c]) return; used[it.c] = 1;
       var wrong = shuffle(sz.filter(function (x) { return x.p !== it.p; })).slice(0, 3).map(function (x) { return x.p; });
-      if (wrong.length === 3) QPOOL.push({ cat: '识字表', q: '「' + esc(it.c) + '」的正确读音是？', sub: '四上识字表', opts: shuffle([it.p].concat(wrong)), ans: it.p, tip: '「' + it.c + '」读 ' + it.p + '。' });
+      if (wrong.length === 3) QPOOL.push({ cat: '识字表·选正确读音', q: '「' + esc(it.c) + '」的正确读音是？', sub: '四上识字表', opts: shuffle([it.p].concat(wrong)), ans: it.p, tip: '「' + it.c + '」读 ' + it.p + '。' });
     });
-    // 3 古诗注释
+    // 古诗注释（抢答）
     var allNotes = [];
     ps.forEach(function (p) { (p.notes || []).forEach(function (n) { allNotes.push({ w: n.w, m: n.m, t: p.title }); }); });
     allNotes.forEach(function (n) {
       var wrong = shuffle(allNotes.filter(function (x) { return x.m !== n.m; })).slice(0, 3).map(function (x) { return x.m; });
       if (wrong.length === 3) QPOOL.push({ cat: '古诗词·注释', q: '《' + esc(n.t) + '》中「' + esc(n.w) + '」是什么意思？', sub: '注释考查', opts: shuffle([n.m].concat(wrong)), ans: n.m, tip: n.w + '：' + n.m + '。' });
     });
-    // 4 古诗接句
+    // 古诗上下句：抢答四选一 + 题卡填空
     var allLines = [];
     ps.forEach(function (p) { (p.lines || []).forEach(function (l, i) { if (i > 0) allLines.push({ l: l, prev: p.lines[i - 1], t: p.title }); }); });
     allLines.forEach(function (x) {
       if (x.l.replace(/[，。！？；\s]/g, '').length < 4) return;
       var wrong = shuffle(allLines.filter(function (y) { return y.l !== x.l; })).slice(0, 3).map(function (y) { return y.l; });
-      if (wrong.length === 3) QPOOL.push({ cat: '古诗词·背记', q: '「' + esc(x.prev) + '」的下一句是？', sub: '《' + x.t + '》', opts: shuffle([x.l].concat(wrong)), ans: x.l, tip: x.prev + x.l });
+      if (wrong.length === 3) QPOOL.push({ cat: '古诗词·上下句', q: '「' + esc(x.prev) + '」的下一句是？', sub: '《' + x.t + '》', opts: shuffle([x.l].concat(wrong)), ans: x.l, tip: x.prev + x.l });
+      QCARD.push({ type: 'write', cat: '填空·古诗上下句', q: '「' + esc(x.prev) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: '《' + x.t + '》补出下一句', ans: x.l, tip: x.prev + x.l });
     });
-    // 5 日积月累
+    // 日积月累：抢答出处 + 题卡填空
     rj.forEach(function (g) { (g.items || []).forEach(function (it) {
-      var wrong = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.t !== it.t && x.src; }));
-      var opts = [it.t];
-      if (it.src) { wrong.slice(0, 3).forEach(function (x) { opts.push(x.t); }); if (opts.length === 4) QPOOL.push({ cat: '日积月累', q: '「' + esc(it.t) + '」出自哪里？', sub: g.kind, opts: shuffle(opts), ans: it.t, tip: it.t + (it.src ? ' ——' + it.src : '') }); }
+      var others = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.src && x.t !== it.t; }));
+      if (it.src) { var opts = [it.t]; others.slice(0, 3).forEach(function (x) { opts.push(x.t); }); if (opts.length === 4) QPOOL.push({ cat: '日积月累·出处', q: '「' + esc(it.t) + '」出自哪里？', sub: g.kind, opts: shuffle(opts), ans: it.t, tip: it.t + ' ——' + it.src }); }
       var half = it.t.indexOf('，');
-      if (half > 0) { var tail = it.t.slice(half + 1), others = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.t !== it.t; }).map(function (x) { var k = x.t.indexOf('，'); return k > 0 ? x.t.slice(k + 1) : x.t; })).slice(0, 3); if (others.length === 3) QPOOL.push({ cat: '日积月累', q: '「' + esc(it.t.slice(0, half + 1)) + '」的下一句是？', sub: g.kind, opts: shuffle([tail].concat(others)), ans: tail, tip: it.t }); }
+      if (half > 0) {
+        var tail = it.t.slice(half + 1), heads = it.t.slice(0, half + 1);
+        QCARD.push({ type: 'write', cat: '填空·日积月累', q: '「' + esc(heads) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: g.kind + (it.src ? '（出自 ' + it.src + '）' : '') + ' 补出下一句', ans: tail, tip: it.t });
+        var tails = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.t !== it.t; }).map(function (x) { var k = x.t.indexOf('，'); return k > 0 ? x.t.slice(k + 1) : x.t; })).slice(0, 3);
+        if (tails.length === 3) QPOOL.push({ cat: '日积月累·填空', q: '「' + esc(heads) + '」的下一句是？', sub: g.kind, opts: shuffle([tail].concat(tails)), ans: tail, tip: it.t });
+      }
     }); });
   }
-  function getQ() { if (!QPOOL.length) buildPool(); return pick(QPOOL); }
+  function getQ(kind) { if (!QPOOL.length) buildPool(); return pick(kind === 'card' && QCARD.length ? QCARD : QPOOL); }
 
   /* ---------- 状态 ---------- */
   var ui = {}, st = null;
@@ -132,7 +141,7 @@
 
   /* ---------- 战斗 ---------- */
   function aiDelay(ai) { return Math.max(700, Math.round((Number(ai.stu.d) || 2.2) * 1000 * (0.85 + Math.random() * 0.35))); }
-  function aiPick(ai, q) { if (Math.random() < (Number(ai.stu.p) || 0.6)) return q.ans; var w = q.opts.filter(function (o) { return o !== q.ans; }); return pick(w); }
+  function aiPick(ai, q) { if (Math.random() < (Number(ai.stu.p) || 0.6)) return q.ans; if (q.opts) { var w = q.opts.filter(function (o) { return o !== q.ans; }); return pick(w); } return '（答错）'; }
   function startBattle() {
     var m = me(), d = listOf(sel.cls);
     var opps = [d.find(function (s) { return s.n === sel.rivalNo; })];
@@ -140,7 +149,7 @@
     st = { mode: sel.mode, cls: sel.cls, meStu: m, players: [], qNo: 0, q: null, answers: {}, wrongs: [], phase: 'answering', timer: null, aiTimers: [], startedAt: Date.now(), log: [] };
     st.players.push({ id: 'me', name: m.m, isAI: false, hp: HP0, right: 0, wrong: 0, stu: m, alive: true });
     opps.forEach(function (o, i) { st.players.push({ id: 'ai' + i, name: o.m + ' · 分身', isAI: true, hp: HP0, right: 0, wrong: 0, stu: o, alive: true }); });
-    if (st.mode === 'race') nextRace(); else { st.myQueue = []; st.aiQ = {}; st.players.forEach(function (p) { if (p.isAI) { p.qi = 0; p.q = getQ(); scheduleAI(p, 0); } }); st.q = getQ(); st.answers = {}; renderCardBattle(); }
+    if (st.mode === 'race') nextRace(); else { st.myQueue = []; st.aiQ = {}; st.players.forEach(function (p) { if (p.isAI) { p.qi = 0; p.q = getQ('card'); scheduleAI(p, 0); } }); st.q = getQ('card'); st.answers = {}; renderCardBattle(); }
   }
   function aliveOpps(p) { return st.players.filter(function (x) { return x !== p && x.alive; }); }
   function attack(attacker, target) {
@@ -188,20 +197,27 @@
   function renderCardBattle() {
     var q = st.q, m = st.players[0];
     var hp = st.players.map(function (p) { return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '答对 ' + p.right + ' 题 · 正确率 ' + Math.round(p.stu.p * 100) + '%' : '我 · 第 ' + (st.qNo + 1) + ' 题') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / HP0 * 100) + '%"></i></div><small>' + p.hp + ' / ' + HP0 + ' 血</small></div>'; }).join('');
-    var opts = q.opts.map(function (o) { return '<button type="button" class="pk-opt" data-cardopt="' + esc(o) + '">' + esc(o) + '</button>'; }).join('');
-    show('<h3>🃏 个人题卡 · 第 ' + (st.qNo + 1) + ' / ' + MAX_Q + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + ' · 你的题卡，答对就攻击对手 ' + HIT + ' 点；答错不扣血，换下一题。</p><div class="pk-opts">' + opts + '</div></div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
+    var answerArea;
+    if (q.type === 'write') {
+      answerArea = '<div class="pk-row"><input id="pkCardIn" type="text" autocomplete="off" placeholder="写出你的答案" style="flex:1;min-width:10em;font-size:1.25em;padding:9px;border:1.5px solid #d8c7a8;border-radius:10px"><button type="button" class="pk-btn pri" id="pkCardGo">提交</button></div><p class="pk-prog">书写型题卡：答对攻击对手 ' + HIT + ' 点；答错不扣血，换下一题。</p>';
+    } else {
+      answerArea = '<div class="pk-opts">' + q.opts.map(function (o) { return '<button type="button" class="pk-opt" data-cardopt="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+    }
+    show('<h3>🃏 个人题卡 · 第 ' + (st.qNo + 1) + ' / ' + MAX_Q + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p>' + answerArea + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
     document.getElementById('pkQuit').onclick = function () { clearTimers(); st = null; closePk(); };
-    $$('#pkBox [data-cardopt]').forEach(function (b) { b.onclick = function () { cardAnswer(b.dataset.cardopt); }; });
+    if (q.type === 'write') { var inp = $('pkCardIn'); function go() { var v = (inp.value || '').trim(); if (!v) { toast('先写出答案'); return; } cardAnswer(v); } $('pkCardGo').onclick = go; inp.onkeydown = function (e) { if (e.key === 'Enter') go(); }; inp.focus(); }
+    else $$('#pkBox [data-cardopt]').forEach(function (b) { b.onclick = function () { cardAnswer(b.dataset.cardopt); }; });
   }
   function cardAnswer(opt) {
     if (!st || st.over) return;
     var q = st.q, m = st.players[0];
-    $$('#pkBox [data-cardopt]').forEach(function (b) { b.disabled = true; if (b.dataset.cardopt === q.ans) b.classList.add('right'); else if (b.dataset.cardopt === opt) b.classList.add('wrong'); });
+    var isRight = (q.type === 'write') ? (norm(opt) === norm(q.ans)) : (opt === q.ans);
+    if (q.type === 'write') { var inp = $('pkCardIn'); if (inp) inp.disabled = true; var gb = $('pkCardGo'); if (gb) gb.disabled = true; } else $$('#pkBox [data-cardopt]').forEach(function (b) { b.disabled = true; if (b.dataset.cardopt === q.ans) b.classList.add('right'); else if (b.dataset.cardopt === opt) b.classList.add('wrong'); });
     st.qNo++;
-    if (opt === q.ans) { m.right++; m.hitTarget = aliveOpps(m)[0]; attack(m, aliveOpps(m)[0]); sfx(true); addStars(0); } else { m.wrong++; st.wrongs.push({ q: q, chosen: opt }); sfx(false); }
+    if (isRight) { m.right++; m.hitTarget = aliveOpps(m)[0]; attack(m, aliveOpps(m)[0]); sfx(true); } else { m.wrong++; st.wrongs.push({ q: q, chosen: opt }); sfx(false); }
     if (checkEnd()) return;
     if (st.qNo >= MAX_Q) { st.over = true; clearTimers(); setTimeout(finish, 700); return; }
-    setTimeout(function () { if (!st || st.over) return; st.q = getQ(); renderCardBattle(); }, 750);
+    setTimeout(function () { if (!st || st.over) return; st.q = getQ('card'); renderCardBattle(); }, 750);
   }
   function scheduleAI(p) {
     // each AI has its own question card stream; independent timer
@@ -211,10 +227,10 @@
       var wait = aiDelay(p);
       var tid = setTimeout(function () {
         if (!st || st.over || !p.alive) return;
-        p.q = p.q || getQ(); var q = p.q, ans = aiPick(p, q);
+        p.q = p.q || getQ('card'); var q = p.q, ans = aiPick(p, q);
         if (ans === q.ans) { p.right++; attack(p, p.isAI && Math.random() < 0.5 ? st.players[0] : aliveOpps(p)[0]); }
         else p.wrong++;
-        p.q = getQ();
+        p.q = getQ('card');
         if (st && st.mode === 'card') { renderCardBattle(); if (checkEnd()) return; }
         loopAi();
       }, wait);
