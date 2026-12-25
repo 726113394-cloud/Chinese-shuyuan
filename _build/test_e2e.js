@@ -60,6 +60,7 @@ function getJSON(p) {
   await send('Page.navigate', { url: url });
   for (let i = 0; i < 100; i++) { await sleep(100); if (await evalJS('document.readyState') === 'complete') break; }
   await sleep(900);
+  await evalJS('if(window.ywGuide)ywGuide.skip();').catch(function(){});
   const results = {};
   results.home = await evalJS('({title:document.title, cards:document.querySelectorAll("#view-home .card").length, cardsTxt:[...document.querySelectorAll("#view-home .card .card-nm")].map(x=>x.textContent), review:!!document.getElementById("homeReview"), stats:document.getElementById("homeStats").innerText.replace(/\\n/g," | ")})');
   await shot('01_home');
