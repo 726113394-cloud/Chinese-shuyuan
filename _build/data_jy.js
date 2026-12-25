@@ -28,7 +28,8 @@ const JY_GROUPS = [
   { id: 'riji', name: '日积月累', icon: '🗂️' },
   { id: 'text', name: '课文内容', icon: '📚' },
   { id: 'skill', name: '语文园地 · 方法', icon: '🧭' },
-  { id: 'paper', name: '期末真题卷', icon: '📄' }
+  { id: 'paper', name: '期末真题卷', icon: '📄' },
+  { id: 'wordround', name: '期末字词三轮默写', icon: '🔤' }
 ];
 
 const JY_LESSONS = [
@@ -76,7 +77,16 @@ const JY_LESSONS = [
   { id: 's_guancha', name: '习作·观察日记', group: 'skill' },
   { id: 's_pizhu', name: '阅读方法·作批注', group: 'skill' },
 
-  { id: 'paper_2026_final', name: '2026四上期末综合情境卷', group: 'paper' }
+  { id: 'paper_2026_final', name: '2026四上期末综合情境卷', group: 'paper' },
+
+  { id: 'wd3_u1', name: '第三轮·第一单元', group: 'wordround' },
+  { id: 'wd3_u2', name: '第三轮·第二单元', group: 'wordround' },
+  { id: 'wd3_u3', name: '第三轮·第三单元', group: 'wordround' },
+  { id: 'wd3_u4', name: '第三轮·第四单元', group: 'wordround' },
+  { id: 'wd3_u5', name: '第三轮·第五单元', group: 'wordround' },
+  { id: 'wd3_u6', name: '第三轮·第六单元', group: 'wordround' },
+  { id: 'wd3_u7', name: '第三轮·第七单元', group: 'wordround' },
+  { id: 'wd3_u8', name: '第三轮·第八单元', group: 'wordround' }
 ];
 
 /* ---------- 照片原题（《积累与运用专项》第 79—82 页） ---------- */
@@ -600,5 +610,5 @@ function jyBuildAuto() {
   return out;
 }
 
-/* 老师提供的 2026 期末综合情境卷（data_final2026.js）排在最后，前 189 题顺序保持不变以兼容旧作业码 */
-const JY_BANK = JY_WORKBOOK.concat(JY_EXTRA, jyBuildAuto(), (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []));
+/* 老师提供的 2026 期末综合情境卷（data_final2026.js）与期末字词三轮默写（data_words3.js）追加在最后，前 189 题顺序保持不变以兼容旧作业码 */
+const JY_BANK = JY_WORKBOOK.concat(JY_EXTRA, jyBuildAuto(), (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []), (typeof JY_WORDS3 !== 'undefined' ? JY_WORDS3 : []));
