@@ -474,9 +474,9 @@ button:focus-visible{outline:3px solid rgba(195,71,47,.4);outline-offset:2px}
 #printSheet{display:none}
 @media print{
   body{background:#fff!important}
-  body>*{visibility:hidden}
+  body>*{display:none!important}
   #printSheet,#printSheet *{visibility:visible}
-  #printSheet{display:block!important;position:absolute;left:0;top:0;width:100%;padding:0;margin:0;color:#000;background:#fff;font-family:var(--ui)}
+  #printSheet{display:block!important;position:static;width:100%;padding:0;margin:0;color:#000;background:#fff;font-family:var(--ui)}
   .ps-head{text-align:center;margin:0 0 8mm}
   .ps-head h1{font-family:var(--kai);font-size:22pt;margin:0 0 2mm;letter-spacing:4px}
   .ps-head p{font-size:9pt;margin:0;color:#444}
@@ -907,7 +907,52 @@ body.side-open .side-drawer{transform:none;visibility:visible}
   .jy-ps-passage p{margin:0 0 1mm;text-indent:2em}
   .jy-ps-essay{font-size:10pt;color:#333;margin:2mm 0 0 5mm}
 }
-</style>
+
+/* ============ 期末生字词三轮默写（第三轮 · 单元小通关） ============ */
+.jy-word-card{
+  background:linear-gradient(135deg,#eef8ff 0%,#fffdf8 55%,#effaf2 100%);
+  border:1.5px solid #cfe2ee;margin-bottom:14px;
+}
+.jy-word-card .jy-card-ico{background:#e2f2fc}
+.jy-wordunits{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:560px){.jy-wordunits{grid-template-columns:repeat(4,1fr)}}
+.jy-wordchip{
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:56px;padding:8px 11px;
+  border-radius:15px;border:1.5px solid #d3e4ef;background:#fff;cursor:pointer;text-align:left;font-family:inherit;
+  transition:transform .12s ease,border-color .12s ease,background .12s ease;
+}
+.jy-wordchip:active{transform:scale(.97)}
+@media (hover:hover){.jy-wordchip:hover{border-color:#7fb3d1;background:#f3fbff}}
+.jy-wordchip b{font-size:14.5px;font-weight:800;color:#23445c;line-height:1.3}
+.jy-wordchip small{font-size:11px;font-weight:600;color:#6f8a9c;line-height:1.35}
+.jy-wordacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.jy-wordacts .btn{flex:1 1 180px;min-height:44px;font-size:14px;padding:0 12px}
+.jy-wordacts .jy-link{flex:0 0 auto}
+.jy-roundtag{background:#e6f3fb;color:#1f5a7d;border-color:#c9e0ef}
+
+.jy-wordq{padding-top:11px}
+.jy-wordq .jy-qhead{margin-bottom:6px}
+.jy-word-py{
+  font-family:"Segoe UI","Microsoft YaHei",var(--ui);font-size:21px;font-weight:700;letter-spacing:.6px;word-spacing:.26em;
+  color:#1f5a7d;line-height:1.5;margin:0 0 1px;padding-left:1px;
+}
+.jy-wordq .jy-fill-stem{line-height:2;margin-top:0}
+.jy-wordq .jy-in{font-size:1.06em;border-bottom-color:#9fc3d8;background:#f4fafd}
+.jy-wordq .jy-in:focus{border-bottom-color:#2f7fa8;box-shadow:0 2px 0 rgba(47,127,168,.15)}
+.jy-wordq .jy-in.ok{border-bottom-color:#3f9a6f;background:#eaf7ef}
+.jy-wordq .jy-in.no{border-bottom-color:#d96a55;background:#fdebe5}
+
+@media print{
+  .jy-ps-py{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:700;font-size:11.5pt;letter-spacing:0.2mm;margin-right:2mm;color:#000}
+  .jy-ps-words .jy-ps-list{display:grid;grid-template-columns:1fr 1fr;column-gap:8mm;row-gap:0}
+  .jy-ps-words .jy-ps-q{font-size:12pt;line-height:2.1;margin-bottom:5mm;min-height:9mm}
+  .jy-ps-words .jy-ps-wordblank{min-width:30mm}
+}
+@media (max-width:360px){
+  .jy-word-py{font-size:19px}
+  .jy-wordchip{padding:7px 9px}
+  .jy-wordchip b{font-size:13.5px}
+}</style>
 <script>try { if (localStorage.getItem('ywBootSeen.v1') === '1') document.documentElement.className += ' boot-skip'; } catch (e) {}</script>
 </head>
 <body>
@@ -2369,6 +2414,106 @@ JY_FINAL.forEach(function (q, i) {
   q.auto = false;
 });
 
+/* ===== data_words3.js ===== */
+/* ============================================================
+   🔤 期末生字词三轮默写 · 第三轮「单元小通关」
+   来源：语文老师提供的《26新四年级上册语文·期末生字词三轮默写》1-8单元含答案
+   （第三轮 第1天～第8天，每单元“看拼音写生字词”，已据红字答案核对并去重）
+   每单元每个词语一条「看拼音写词语」填空题，共 374 题。
+   ============================================================ */
+'use strict';
+
+const JY_WORD3_RAW = [
+  { key: 'u1', name: '第一单元', words: [
+    ['qí guān', '奇观'], ['jù shuō', '据说'], ['rén shān rén hǎi', '人山人海'], ['dùn shí', '顿时'], ['fēng píng làng jìng', '风平浪静'], ['zhú jiàn', '逐渐'],
+    ['qí tóu bìng jìn', '齐头并进'], ['hào hào dàng dàng', '浩浩荡荡'], ['shān bēng dì liè', '山崩地裂'], ['shà shí', '霎时'], ['yú bō', '余波'],
+    ['suí shí', '随时'], ['dī àn', '堤岸'], ['yī dǔ qiáng', '一堵墙'], ['kuān kuò', '宽阔'], ['fán xīng', '繁星'], ['mì mì má má', '密密麻麻'], ['wàng jì', '忘记'],
+    ['tán huà', '谈话'], ['jiàn jiàn', '渐渐'], ['mó hu', '模糊'], ['zhōu wéi', '周围'], ['fēi wǔ', '飞舞'], ['róu hé', '柔和'], ['mèng huàn', '梦幻'], ['huái bào', '怀抱'],
+    ['chén shuì', '沉睡'], ['jì jìng', '寂静'], ['chéng shú', '成熟'], ['tǎng xià', '躺下']
+  ] },
+  { key: 'u2', name: '第二单元', words: [
+    ['nuǎn yáng yáng', '暖洋洋'], ['shū shì', '舒适'], ['jiē xiǎo', '揭晓'], ['shēn fèn', '身份'], ['nuǎn huo', '暖和'], ['dí què', '的确'], ['céng jīng', '曾经'],
+    ['dǎ gǔn', '打滚'], ['shuǐ gōu', '水沟'], ['zhù shì', '注视'], ['huá bīng', '滑冰'], ['cā bō li', '擦玻璃'], ['tàn chū', '探出'], ['zhàng hóng', '涨红'],
+    ['wén zi', '蚊子'], ['jí shǐ', '即使'], ['wèn tí', '问题'], ['shéng zi', '绳子'], ['cāng ying', '苍蝇'], ['zhèng míng', '证明'], ['xiāng hù', '相互'], ['pèi hé', '配合'],
+    ['yán jiū', '研究'], ['lèi sì', '类似'], ['néng gòu', '能够'], ['zuǐ ba', '嘴巴'], ['jià shǐ', '驾驶'], ['mào zi', '帽子'], ['nǎo dai', '脑袋'], ['shū fu', '舒服'],
+    ['jiǎ rú', '假如'], ['shè fǎ', '设法'], ['dǒng shì', '懂事'], ['yì liù yān', '一溜烟'], ['gè shì gè yàng', '各式各样'], ['bǎi fàng', '摆放'],
+    ['kòu qiú', '扣球'], ['yuán tǒng', '圆筒'], ['tí gāng', '提纲'], ['shēng xiù', '生锈'], ['pào mò', '泡沫'], ['zōng hé', '综合'], ['yǎng qì', '氧气'], ['jié zhàng', '结账'],
+    ['kuàng wù', '矿物'], ['jù lè bù', '俱乐部'], ['ái zòu', '挨揍'], ['cā hàn', '擦汗'], ['tàn wàng', '探望'], ['pào zhàng', '泡涨'], ['kě kào', '可靠']
+  ] },
+  { key: 'u3', name: '第三单元', words: [
+    ['cán yáng', '残阳'], ['pū chuáng', '铺床'], ['qiáng bì', '墙壁'], ['héng xiàn', '横线'], ['cè miàn', '侧面'], ['shān fēng', '山峰'], ['lú zhōu', '庐州'], ['yuán fèn', '缘分'],
+    ['tóu xiáng', '投降'], ['píng fēn', '评分'], ['wén zhāng', '文章'], ['shū qiú', '输球'], ['pá shān hǔ', '爬山虎'], ['cāo chǎng', '操场'], ['nèn lǜ', '嫩绿'],
+    ['xīn xiān', '新鲜'], ['jūn yún', '均匀'], ['kòng xì', '空隙'], ['yè bǐng', '叶柄'], ['chù jiǎo', '触角'], ['wān qū', '弯曲'], ['hén jì', '痕迹'], ['láo gù', '牢固'],
+    ['qiáo bù qǐ', '瞧不起'], ['jiǎo xià', '脚下'], ['zhù zhái', '住宅'], ['xuǎn zé', '选择'], ['zhù zhǐ', '住址'], ['dà tīng', '大厅'], ['róu ruò', '柔弱'],
+    ['píng tǎn', '平坦'], ['guāng huá', '光滑'], ['xiū lǐ', '修理'], ['zhòng yào', '重要'], ['zēng zhǎng', '增长'], ['háo bù qǐ yǎn', '毫不起眼'], ['zhuān xīn', '专心'],
+    ['bǐ jiào', '比较'], ['tuǐ téng', '腿疼'], ['gēn jīng', '根茎'], ['kū wěi', '枯萎'], ['jīng qí', '惊奇'], ['dòng xué', '洞穴'], ['qīng jié', '清洁']
+  ] },
+  { key: 'u4', name: '第四单元', words: [
+    ['yǔ zhòu', '宇宙'], ['hēi hū hū', '黑乎乎'], ['fān shēn', '翻身'], ['xià jiàng', '下降'], ['jīng pí lì jié', '精疲力竭'], ['piāo dòng', '飘动'], ['zhào yào', '照耀'],
+    ['sì zhī', '四肢'], ['bēn liú bù xī', '奔流不息'], ['mào shèng', '茂盛'], ['zhěng gè', '整个'], ['qīng xǐng', '清醒'], ['huǎn màn', '缓慢'], ['tà bǎn', '踏板'],
+    ['yí zhàng', '一丈'], ['zhī chēng', '支撑'], ['tián xiě', '填写'], ['yán dì', '炎帝'], ['fó yuē', '佛曰'], ['nǚ wá', '女娃'], ['xián jiē', '衔接'], ['pēn shè', '喷射'],
+    ['qì jí bài huài', '气急败坏'], ['yán lì', '严厉'], ['lì jí', '立即'], ['zhí xíng', '执行'], ['jìng pèi', '敬佩'], ['jiān dìng', '坚定'], ['rěn shòu', '忍受'],
+    ['zāo shòu', '遭受'], ['jǐn guǎn', '尽管'], ['qū fú', '屈服'], ['gān zàng', '肝脏'], ['huò dé', '获得'], ['kē lì', '颗粒'], ['jì rán', '既然'], ['huā huì', '花卉'],
+    ['méi guī', '玫瑰'], ['mǔ dān', '牡丹'], ['huā lěi', '花蕾'], ['mò lì', '茉莉'], ['hǎi táng', '海棠'], ['zhòng xīn', '重心'], ['qū gǎn', '驱赶'],
+    ['guī huán', '归还'], ['chéng shòu', '承受'], ['wéi kàng', '违抗'], ['jīng huāng shī cuò', '惊慌失措'], ['huān shēng xiào yǔ', '欢声笑语'], ['chuán sòng', '传颂']
+  ] },
+  { key: 'u5', name: '第五单元', words: [
+    ['má què', '麻雀'], ['qiāo qiāo', '悄悄'], ['měng liè', '猛烈'], ['wú kě nài hé', '无可奈何'], ['shēn qū', '身躯'], ['yǎn hù', '掩护'], ['jǐn zhāng', '紧张'],
+    ['hún shēn', '浑身'], ['xī shēng', '牺牲'], ['páng dà', '庞大'], ['qiáng dà', '强大'], ['lì liàng', '力量'], ['yǒng qì', '勇气'], ['xiù jué', '嗅觉'], ['shí jí', '石级'],
+    ['fā chàn', '发颤'], ['nián jì', '年纪'], ['fèn lì', '奋力'], ['hóu zi', '猴子'], ['jì niàn', '纪念'], ['xiào hē hē', '笑呵呵'], ['gǔ wǔ', '鼓舞'],
+    ['dǒu zhí', '陡直'], ['tiě liàn', '铁链'], ['pān pá', '攀爬'], ['shùn zhe', '顺着'], ['fēng lì', '锋利'], ['jué wàng', '绝望'], ['jiǎ rì', '假日'], ['yún cai', '云彩'],
+    ['jū rán', '居然'], ['hǎo lā', '好啦'], ['sì hū', '似乎']
+  ] },
+  { key: 'u6', name: '第六单元', words: [
+    ['chóng shān jùn lǐng', '崇山峻岭'], ['pán xuán', '盘旋'], ['kuò jiàn', '扩建'], ['xiū zhù', '修筑'], ['píng zhěng', '平整'], ['dǎ zhàng', '打仗'], ['zì rán', '自然'],
+    ['dāng dì', '当地'], ['hào fèi', '耗费'], ['dà liàng', '大量'], ['zhì huì', '智慧'], ['gōng chéng', '工程'], ['qí jì', '奇迹'], ['zhuān wǎ', '砖瓦'], ['xiāng gé', '相隔'],
+    ['fú shǒu', '扶手'], ['zhù zi', '柱子'], ['lán gān', '栏杆'], ['rén wù', '人物'], ['shén qīng qì shuǎng', '神清气爽'], ['jiàn zhù', '建筑'], ['sǒng lì', '耸立'],
+    ['bàn shān yāo', '半山腰'], ['jīn bì huī huáng', '金碧辉煌'], ['jìng zi', '镜子'], ['yǐn yǐn yuē yuē', '隐隐约约'], ['yóu rén', '游人'], ['shī zi', '狮子'],
+    ['zī tài', '姿态'], ['wéi rào', '围绕'], ['yì fú', '一幅'], ['pén zāi', '盆栽'], ['líng qǐn', '陵寝'], ['jǐng guān', '景观'], ['sī chóu', '丝绸'], ['lā sà', '拉萨'],
+    ['dà zhāo sì', '大昭寺'], ['dū jiāng yàn', '都江堰'], ['hā ní', '哈尼'], ['láng dào', '廊道'], ['jiàn gé', '间隔'], ['fú qiáng', '扶墙'], ['hóng qī', '红漆'],
+    ['jǔ shì wú shuāng', '举世无双'], ['nán zhēng běi zhàn', '南征北战'], ['suǒ xiàng pī mǐ', '所向披靡'], ['yuè yuè yù shì', '跃跃欲试'],
+    ['jué wú jǐn yǒu', '绝无仅有'], ['wéi miào wéi xiào', '惟妙惟肖'], ['qiān shèng zhī guó', '千乘之国']
+  ] },
+  { key: 'u7', name: '第七单元', words: [
+    ['suī rán', '虽然'], ['quán tou', '拳头'], ['gù yì', '故意'], ['shén qì', '神气'], ['máng luàn', '忙乱'], ['xié zi', '鞋子'], ['zhù wēi', '助威'], ['gē bo', '胳膊'],
+    ['fēn fēn', '纷纷'], ['kě xiào', '可笑'], ['wú yuán wú gù', '无缘无故'], ['é máo dà xuě', '鹅毛大雪'], ['qí xíng', '骑行'], ['shù xiàn', '竖线'],
+    ['jìng rán', '竟然'], ['xiōng yǒu chéng zhú', '胸有成竹'], ['tuō lā', '拖拉'], ['wò shǒu', '握手'], ['shuāi dǎo', '摔倒'], ['wén yì', '文艺'], ['biǎo yǎn', '表演'],
+    ['jué sè', '角色'], ['pái liàn', '排练'], ['zhǔ yi', '主意'], ['tōng qíng dá lǐ', '通情达理'], ['chōng fèn', '充分'], ['tí shì', '提示'], ['yǎn jì', '演技'],
+    ['chè huàn', '撤换'], ['děng hòu', '等候'], ['hōng táng dà xiào', '哄堂大笑'], ['chuí tóu sàng qì', '垂头丧气'], ['liǎ rén', '俩人'], ['shǒu pěng huā', '手捧花'],
+    ['tuī chē', '推车'], ['zhāi xià', '摘下'], ['wáng róng', '王戎'], ['zhū hóu', '诸侯'], ['jìng sài', '竞赛'], ['wéi yī', '唯一'], ['jiǔ cài', '韭菜'], ['qín cài', '芹菜'],
+    ['là jiāo', '辣椒'], ['hóng shǔ', '红薯'], ['lián ǒu', '莲藕'], ['yù tou', '芋头'], ['dà suàn', '大蒜'], ['jiāng piàn', '姜片'], ['wán quán', '完全'], ['kào jìn', '靠近'],
+    ['jīng hū', '惊呼'], ['bèn zhuō', '笨拙'], ['jiē lián bù duàn', '接连不断'], ['gǔ zhǎng', '鼓掌'], ['qī dài', '期待'], ['mǎn yì', '满意'],
+    ['mù bù', '幕布'], ['āi shēng tàn qì', '唉声叹气'], ['chóng zhěng qí gǔ', '重整旗鼓'], ['dé xīn yìng shǒu', '得心应手'], ['bù gān rén hòu', '不甘人后'],
+    ['bú dòng shēng sè', '不动声色'], ['hèn bu de', '恨不得'], ['shǒu wǔ zú dǎo', '手舞足蹈'], ['xìng zhì bó bó', '兴致勃勃']
+  ] },
+  { key: 'u8', name: '第八单元', words: [
+    ['zhǔ xí', '主席'], ['jǔ xíng', '举行'], ['xīn qíng', '心情'], ['bǔ chōng', '补充'], ['jī dòng', '激动'], ['zhuàng tài', '状态'], ['fèng xiàn', '奉献'], ['yùn dòng yuán', '运动员'],
+    ['xùn liàn', '训练'], ['jiàn shè', '建设'], ['qín láo', '勤劳'], ['yāo qǐng', '邀请'], ['pāo chū', '抛出'], ['yì wàn', '亿万'], ['jué qǐ', '崛起'], ['yán sù', '严肃'],
+    ['gān cuì', '干脆'], ['mò mò', '默默'], ['ruò yǒu suǒ sī', '若有所思'], ['qīng xī', '清晰'], ['lí kāi', '离开'], ['suí biàn', '随便'], ['wàng huái', '忘怀'],
+    ['fēi fán', '非凡'], ['chéng chǔ', '惩处'], ['xùn chì', '训斥'], ['rán shāo', '燃烧'], ['xiǎng liàng', '响亮'], ['cí yǔ', '词语'], ['pú tao', '葡萄'], ['chá bēi', '茶杯'],
+    ['sài wài', '塞外'], ['qín guó', '秦国'], ['zhàn jiàng', '战将'], ['jié zuò', '杰作'], ['guǐ guài', '鬼怪'], ['yīng xióng', '英雄'], ['xiàng mù', '项目'], ['shāo hòu', '稍后'],
+    ['fù shǒu', '副手'], ['zhù shì', '注视'], ['zé rèn', '责任'], ['jiān jù', '艰巨'], ['bào fù', '抱负'], ['xiōng huái', '胸怀'], ['chēng yāo', '撑腰'],
+    ['chén zhòng', '沉重'], ['zuǒ gù yòu pàn', '左顾右盼'], ['mǎn mù lín láng', '满目琳琅'], ['yǔ hòu chūn sǔn', '雨后春笋'], ['háo bù yóu yù', '毫不犹豫']
+  ] }
+];
+
+const JY_WORDS3 = [];
+JY_WORD3_RAW.forEach(function (u) {
+  var seen = {};
+  u.words.forEach(function (pair, idx) {
+    var py = pair[0], word = pair[1];
+    if (seen[word]) return; // 原书个别词语重复出现，只保留一次
+    seen[word] = 1;
+    JY_WORDS3.push({
+      id: 'wd3-' + u.key + '-' + String(idx + 1).padStart(2, '0'),
+      type: 'fill', cat: 'vocab', round3: true, lessonId: 'wd3_' + u.key,
+      src: '期末字词三轮默写·第三轮', py: py, stem: '{0}', answers: [[word]],
+      explain: '「' + word + '」读作 ' + py + '。写完对照一下有没有错别字。'
+    });
+  });
+});
+JY_WORDS3.forEach(function (q) { q.auto = false; q.paper = false; q.lessons = [q.lessonId]; });
+
 /* ===== data_jy.js ===== */
 /* ============================================================
    积累与运用专项 · 四年级上册（人教版 2024 新编版）
@@ -2400,7 +2545,8 @@ const JY_GROUPS = [
   { id: 'riji', name: '日积月累', icon: '🗂️' },
   { id: 'text', name: '课文内容', icon: '📚' },
   { id: 'skill', name: '语文园地 · 方法', icon: '🧭' },
-  { id: 'paper', name: '期末真题卷', icon: '📄' }
+  { id: 'paper', name: '期末真题卷', icon: '📄' },
+  { id: 'wordround', name: '期末字词三轮默写', icon: '🔤' }
 ];
 
 const JY_LESSONS = [
@@ -2448,7 +2594,16 @@ const JY_LESSONS = [
   { id: 's_guancha', name: '习作·观察日记', group: 'skill' },
   { id: 's_pizhu', name: '阅读方法·作批注', group: 'skill' },
 
-  { id: 'paper_2026_final', name: '2026四上期末综合情境卷', group: 'paper' }
+  { id: 'paper_2026_final', name: '2026四上期末综合情境卷', group: 'paper' },
+
+  { id: 'wd3_u1', name: '第三轮·第一单元', group: 'wordround' },
+  { id: 'wd3_u2', name: '第三轮·第二单元', group: 'wordround' },
+  { id: 'wd3_u3', name: '第三轮·第三单元', group: 'wordround' },
+  { id: 'wd3_u4', name: '第三轮·第四单元', group: 'wordround' },
+  { id: 'wd3_u5', name: '第三轮·第五单元', group: 'wordround' },
+  { id: 'wd3_u6', name: '第三轮·第六单元', group: 'wordround' },
+  { id: 'wd3_u7', name: '第三轮·第七单元', group: 'wordround' },
+  { id: 'wd3_u8', name: '第三轮·第八单元', group: 'wordround' }
 ];
 
 /* ---------- 照片原题（《积累与运用专项》第 79—82 页） ---------- */
@@ -2972,8 +3127,8 @@ function jyBuildAuto() {
   return out;
 }
 
-/* 老师提供的 2026 期末综合情境卷（data_final2026.js）排在最后，前 189 题顺序保持不变以兼容旧作业码 */
-const JY_BANK = JY_WORKBOOK.concat(JY_EXTRA, jyBuildAuto(), (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []));
+/* 老师提供的 2026 期末综合情境卷（data_final2026.js）与期末字词三轮默写（data_words3.js）追加在最后，前 189 题顺序保持不变以兼容旧作业码 */
+const JY_BANK = JY_WORKBOOK.concat(JY_EXTRA, jyBuildAuto(), (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []), (typeof JY_WORDS3 !== 'undefined' ? JY_WORDS3 : []));
 </script>
 <script>/* ===== app_core.js ===== */
 /* ============================================================
@@ -6034,6 +6189,8 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   var CATS = (typeof JY_CATS !== 'undefined') ? JY_CATS : [];
   var LESSONS = (typeof JY_LESSONS !== 'undefined') ? JY_LESSONS : [];
   var GROUPS = (typeof JY_GROUPS !== 'undefined') ? JY_GROUPS : [];
+  var WORD3 = (typeof JY_WORDS3 !== 'undefined') ? JY_WORDS3 : [];
+  var WORD3_RAW = (typeof JY_WORD3_RAW !== 'undefined') ? JY_WORD3_RAW : [];
   var CODE_PREFIX = 'JY4A2';
   var LEGACY_PREFIX = 'JY4A1';
   var LEGACY_COUNT = 189; // 升级前题库只有 189 题，旧作业码仍可识别
@@ -6056,6 +6213,13 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   function catIcon(id) { return CAT[id] ? CAT[id].icon : '📝'; }
   function catName(id) { return CAT[id] ? CAT[id].name : id; }
   function lessonNames(q) { return (q.lessons || []).map(function (l) { return LES[l] ? LES[l].name : l; }).join('、'); }
+  function wordUnits() {
+    return WORD3_RAW.map(function (u) {
+      var n = 0;
+      WORD3.forEach(function (q) { if (q.lessonId === 'wd3_' + u.key) n++; });
+      return { key: u.key, name: u.name, n: n };
+    }).filter(function (u) { return u.n > 0; });
+  }
 
   var st = { screen: 'landing', builder: null, session: null, lastHw: null, backArm: 0 };
 
@@ -6148,13 +6312,21 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
         '<div class="jy-card-head"><span class="jy-card-ico">📄</span><div><b>2026 四年级上册语文期末综合情境卷</b><small>语文老师提供 · 全卷 8 大题 42 题 · 客观题自动判分，主观题对照参考答案自评，习作不自动判分</small></div></div>' +
         '<div class="jy-paperacts"><button type="button" class="btn primary" id="jyFinalStart">开始做整套卷 →</button><button type="button" class="btn ghost" id="jyFinalPick">老师选题 / 布置作业</button></div>' +
       '</div>' : '';
+    var units = wordUnits();
+    var wordHtml = units.length ? '<div class="game-card jy-card jy-word-card">' +
+        '<div class="jy-card-head"><span class="jy-card-ico">🔤</span><div><b>期末生字词三轮默写 · 单元小通关</b><small>第三轮「看拼音写词语」· 第 1—8 单元共 ' + WORD3.length + ' 词 · 按单元点开就练，写完自动判对错</small></div></div>' +
+        '<div class="jy-wordunits">' + units.map(function (u) {
+          return '<button type="button" class="jy-wordchip" data-jywordunit="' + u.key + '"><b>' + esc(u.name) + '</b><small>' + u.n + ' 词 · 点开就练</small></button>';
+        }).join('') + '</div>' +
+        '<div class="jy-wordacts"><button type="button" class="btn ghost" id="jyWordAll">8 个单元连做（' + WORD3.length + ' 词）</button><button type="button" class="jy-link" id="jyWordPick">老师分单元布置 / 打印 →</button></div>' +
+      '</div>' : '';
     $('jyBody').innerHTML =
       '<div class="jy-hero">' +
         '<h2>📝 积累与运用专项</h2>' +
-        '<p>照着考试题型练：根据所学内容填空、理解性默写、字词释义、课文内容、选择题、判断题，以及老师期末卷里的看拼音写词语、句子练习、阅读理解和习作。共 ' + BANK.length + ' 题，做一套就能看到得分和逐题解析。</p>' +
+        '<p>照着考试题型练：根据所学内容填空、理解性默写、字词释义、课文内容、选择题、判断题，老师期末卷里的阅读理解与习作，还有《期末生字词三轮默写》的看拼音写词语。共 ' + BANK.length + ' 题，做一套就能看到得分和逐题解析。</p>' +
         '<div class="jy-hero-pills"><span class="jy-pill">四年级上册</span><span class="jy-pill">共 ' + BANK.length + ' 题</span><span class="jy-pill">' + LESSONS.length + ' 个课文/板块</span><span class="jy-pill">离线可用</span></div>' +
       '</div>' +
-      paperHtml +
+      paperHtml + wordHtml +
       '<div class="game-card jy-card">' +
         '<div class="jy-card-head"><span class="jy-card-ico">🎯</span><div><b>学生自己练</b><small>点一个范围马上开练，交卷自动判分、逐题讲解</small></div></div>' +
         '<div class="jy-quick-grid">' + qhtml + '</div>' +
@@ -6173,6 +6345,9 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     $('jyTeacherPick').onclick = function () { openBuilder('teacher'); };
     if ($('jyFinalStart')) $('jyFinalStart').onclick = startFinalPaper;
     if ($('jyFinalPick')) $('jyFinalPick').onclick = function () { openBuilder('teacher', 'paper_2026_final'); };
+    $$('#jyBody [data-jywordunit]').forEach(function (b) { b.onclick = function () { startWordUnit(b.dataset.jywordunit); }; });
+    if ($('jyWordAll')) $('jyWordAll').onclick = startAllWords;
+    if ($('jyWordPick')) $('jyWordPick').onclick = function () { openBuilder('teacher', WORD3_RAW.map(function (u) { return 'wd3_' + u.key; })); };
     $('jyCodeGo').onclick = submitCode;
     $('jyCodeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitCode(); });
   }
@@ -6181,6 +6356,19 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     var ids = (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []).map(function (q) { return q.id; });
     if (!ids.length) { toast('期末卷暂时没有题目'); return; }
     startSession({ mode: 'practice', title: '2026 四上期末综合情境卷（练习）', ids: ids, sourceKey: 'final2026' });
+  }
+
+  function startWordUnit(key) {
+    var unit = null;
+    wordUnits().forEach(function (u) { if (u.key === key) unit = u; });
+    var ids = WORD3.filter(function (q) { return q.lessonId === 'wd3_' + key; }).map(function (q) { return q.id; });
+    if (!unit || !ids.length) { toast('这个单元暂时没有词语'); return; }
+    startSession({ mode: 'practice', title: '期末字词默写 · 第三轮 · ' + unit.name + '（' + ids.length + ' 词）', ids: ids, sourceKey: 'word3_' + key });
+  }
+  function startAllWords() {
+    var ids = WORD3.map(function (q) { return q.id; });
+    if (!ids.length) { toast('暂时没有词语'); return; }
+    startSession({ mode: 'practice', title: '期末字词默写 · 第三轮 · 8 个单元连做（' + ids.length + ' 词）', ids: ids, sourceKey: 'word3_all' });
   }
 
   function quickStart(key) {
@@ -6204,7 +6392,8 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   function openBuilder(role, preselectLesson) {
     st.screen = 'builder'; st.lastHw = null;
     var pre = {};
-    if (preselectLesson) pre[preselectLesson] = true;
+    if (Array.isArray(preselectLesson)) preselectLesson.forEach(function (l) { pre[l] = true; });
+    else if (preselectLesson) pre[preselectLesson] = true;
     st.builder = { role: role, lessons: pre, type: 'all', checked: {} };
     var back = $('jyBack'); if (back) back.textContent = '← 返回';
     var badge = $('jyBadge'); if (badge) badge.textContent = role === 'teacher' ? '老师出题' : '自选练习';
@@ -6227,6 +6416,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   }
   function selectedIds() { return BANK.filter(function (q) { return st.builder.checked[q.id]; }).map(function (q) { return q.id; }); }
   function qPreview(q) {
+    if (q.py) return q.py + ' → ＿＿＿＿';
     if (q.type === 'choice') return q.stem + ' ' + q.options.map(function (o, i) { return 'ABCD'[i] + '. ' + o; }).join(' ');
     if (q.type === 'short') return q.stem + '（简答）';
     if (q.type === 'judge') return q.stem + '（判断对错）';
@@ -6265,6 +6455,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
         var meta = '<span class="' + catBadgeClass('cat', q.cat) + '">' + c.icon + ' ' + c.name + '</span>' +
           '<span class="jy-qrow-src">' + esc(q.src || '') + '</span>' +
           '<span class="jy-qrow-les">· ' + esc(lessonNames(q)) + '</span>' +
+          (q.round3 ? '<span class="jy-auto jy-roundtag">默写本</span>' : '') +
           (q.auto ? '<span class="jy-auto">配套练习</span>' : '') +
           (q.paper ? '<span class="jy-auto jy-papertag">老师卷</span>' : '');
         listHtml += '<label class="jy-qrow' + (on ? ' on' : '') + '" data-qrow="' + q.id + '"><input type="checkbox" data-jycheck="' + q.id + '"' + (on ? ' checked' : '') + ' aria-label="选择第 ' + q.id + ' 题"><span class="jy-qrow-main"><span class="jy-qrow-meta">' + meta + '</span><span class="jy-qrow-stem">' + esc(qPreview(q)) + '</span></span></label>';
@@ -6377,7 +6568,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
     $('jyCopyLink').onclick = function () { copyFromInput($('jyHwLink'), '作业链接已复制'); };
     $('jyCopyCode').onclick = function () { copyFromInput($('jyHwCode'), '作业码已复制'); };
     $('jyHwTry').onclick = function () { startSession({ mode: 'practice', title: '老师组卷 · 先做一遍（' + ids.length + ' 题）', ids: ids.slice(), sourceKey: 'custom' }); };
-    $('jyHwPrint').onclick = function () { printPaper(ids, '四年级上册 · 积累与运用专项'); };
+    $('jyHwPrint').onclick = function () { printPaper(ids, ids.every(function (id) { return MAP[id] && MAP[id].round3; }) ? '四年级上册 · 期末生字词三轮默写' : '四年级上册 · 积累与运用专项'); };
     var card = $('jyHwOutCard');
     if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); } }
     toast('作业已生成，共 ' + ids.length + ' 题');
@@ -6462,6 +6653,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
       var ua = (ansArr && ansArr[k] !== undefined && ansArr[k] !== null) ? ansArr[k] : '';
       var len = String(q.answers[k][0] || '').replace(/[，。！？；、\s]/g, '').length;
       var width = Math.max(3, Math.min(len, 12)) + 1.4;
+      if (q.round3) width = Math.min(len, 12) * 1.12 + 1.8;
       var cls = 'jy-in';
       if (submitted) {
         var ok = q.answers[k].some(function (alt) { return norm(alt) === norm(ua); });
@@ -6480,12 +6672,12 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
 
   function qHtml(q, idx, showPassage) {
     var s = st.session, sub = s.submitted, a = s.answers[q.id];
-    var head = '<div class="jy-qhead"><span class="jy-qno">' + (idx + 1) + '</span><span class="jy-qcat">' + catIcon(q.cat) + ' ' + catName(q.cat) + '</span><span class="jy-qsrc">' + esc(q.src || '') + (q.auto ? ' · 配套练习' : '') + (q.paper ? ' · 老师卷' : '') + '</span></div>';
+    var head = '<div class="jy-qhead"><span class="jy-qno">' + (idx + 1) + '</span><span class="jy-qcat">' + catIcon(q.cat) + ' ' + catName(q.cat) + '</span><span class="jy-qsrc">' + esc(q.src || '') + (q.round3 ? ' · 默写本' : '') + (q.auto ? ' · 配套练习' : '') + (q.paper ? ' · 老师卷' : '') + '</span></div>';
     var passage = showPassage ? passageHtml(q) : '';
     var body = '', fb = '', stateCls = '';
 
     if (q.type === 'fill') {
-      body = '<div class="jy-stem jy-fill-stem">' + fillStemHtml(q, sub, a) + '</div>';
+      body = (q.py ? '<div class="jy-word-py">' + esc(q.py) + '</div>' : '') + '<div class="jy-stem jy-fill-stem">' + fillStemHtml(q, sub, a) + '</div>';
       if (sub) {
         var okF = isFillCorrect(q, a);
         stateCls = okF ? 'is-right' : 'is-wrong';
@@ -6536,7 +6728,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
         }
       }
     }
-    return '<div class="jy-q ' + stateCls + '" id="jyq-' + idx + '" data-jyq="' + q.id + '">' + passage + head + body + fb + '</div>';
+    return '<div class="jy-q ' + stateCls + (q.round3 ? ' jy-wordq' : '') + '" id="jyq-' + idx + '" data-jyq="' + q.id + '">' + passage + head + body + fb + '</div>';
   }
 
   function renderExam() {
@@ -6686,6 +6878,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
      ============================================================ */
   function printPaper(ids, title) {
     var lastGroup = '';
+    var wordMode = ids.length > 0 && ids.every(function (id) { return MAP[id] && MAP[id].round3; });
     var qs = ids.map(function (id, idx) {
       var q = MAP[id], body = '', pre = '';
       if (q.passage && q.group && q.group !== lastGroup) {
@@ -6693,7 +6886,8 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
       }
       if (q.group) lastGroup = q.group; else lastGroup = '';
       if (q.type === 'fill') {
-        body = esc(q.stem).replace(/\{(\d+)\}/g, '<span class="jy-ps-blank"></span>');
+        if (q.py) body = '<span class="jy-ps-py">' + esc(q.py) + '</span><span class="jy-ps-blank jy-ps-wordblank"></span>';
+        else body = esc(q.stem).replace(/\{(\d+)\}/g, '<span class="jy-ps-blank"></span>');
       } else if (q.type === 'choice') {
         body = esc(q.stem) + '<div class="jy-ps-opts">' + q.options.map(function (o, i) { return '<span class="jy-ps-opt">' + 'ABCD'[i] + '．' + esc(o) + '</span>'; }).join('') + '</div>';
       } else if (q.type === 'judge') {
@@ -6705,7 +6899,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
       }
       return pre + '<div class="jy-ps-q"><span class="n">' + (idx + 1) + '．</span>' + body + '</div>';
     }).join('');
-    $('printSheet').innerHTML = '<div class="jy-ps"><div class="jy-ps-head"><h1>' + esc(title) + '</h1><p>姓名：____________　班级：____________　得分：____________</p></div><div class="jy-ps-meta">共 ' + ids.length + ' 题　出题时间：' + fmtTime(Date.now()) + '　（语文小书院 · 积累与运用专项）</div><div class="jy-ps-list">' + qs + '</div></div>';
+    $('printSheet').innerHTML = '<div class="jy-ps' + (wordMode ? ' jy-ps-words' : '') + '"><div class="jy-ps-head"><h1>' + esc(title) + '</h1><p>姓名：____________　班级：____________　得分：____________</p></div><div class="jy-ps-meta">共 ' + ids.length + ' 题　出题时间：' + fmtTime(Date.now()) + '　（语文小书院 · 积累与运用专项）</div><div class="jy-ps-list">' + qs + '</div></div>';
     setTimeout(function () { try { window.print(); } catch (e) { toast('这个浏览器不支持直接打印，可以按 Ctrl+P'); } }, 80);
   }
 
@@ -6750,10 +6944,10 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   }
   window.jyEnter = jyEnter;
   window.jyApp = {
-    bank: BANK, lessons: LESSONS, cats: CATS,
+    bank: BANK, lessons: LESSONS, cats: CATS, wordUnits: wordUnits,
     encodeIds: encodeIds, decodeCode: decodeCode,
     state: st, landing: landing, openBuilder: openBuilder, startSession: startSession,
-    openHomework: openHomework
+    openHomework: openHomework, startWordUnit: startWordUnit, startAllWords: startAllWords, printPaper: printPaper
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initJy); else initJy();
 })();
