@@ -64,7 +64,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await send('Page.navigate', { url: url });
     for (let i = 0; i < 180; i++) { await sleep(60); if (await evalJS('document.readyState') === 'complete') break; }
     await sleep(350);
-    await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
+    await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
 
     /* 1. 首页入口 */
     await evalJS('document.getElementById("cardJy").click()'); await sleep(350);
