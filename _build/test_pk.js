@@ -67,7 +67,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await send('Page.navigate', { url: url });
     for (let i = 0; i < 240; i++) { await sleep(60); if (await evalJS('document.readyState') === 'complete' && await evalJS('typeof ywPk !== "undefined"')) break; }
     await sleep(350);
-    await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
+    await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
 
     /* ---------- 1. 隐私：学生名单全部化名，页面不出现真实姓名 ---------- */
     const priv = await evalJS('(function(){var C=window.__AI_CLASSES__, all=[], bad=[];Object.keys(C).forEach(function(k){C[k].forEach(function(s){all.push(s.m);if(!(s.m.length===3&&s.m.charAt(1)==="小"))bad.push(s.m);});});var txt=document.body.innerText;return {n:all.length,bad:bad.slice(0,5),sample:[C["四班"][0].m,C["四班"][19].m],shown:all.filter(function(n){return txt.indexOf(n)>=0;}).length,keys:Object.keys(C).map(function(k){return k+":"+C[k].length;})};})()');
