@@ -12,6 +12,8 @@
   var CATS = (typeof JY_CATS !== 'undefined') ? JY_CATS : [];
   var LESSONS = (typeof JY_LESSONS !== 'undefined') ? JY_LESSONS : [];
   var GROUPS = (typeof JY_GROUPS !== 'undefined') ? JY_GROUPS : [];
+  var WORD3 = (typeof JY_WORDS3 !== 'undefined') ? JY_WORDS3 : [];
+  var WORD3_RAW = (typeof JY_WORD3_RAW !== 'undefined') ? JY_WORD3_RAW : [];
   var CODE_PREFIX = 'JY4A2';
   var LEGACY_PREFIX = 'JY4A1';
   var LEGACY_COUNT = 189; // 升级前题库只有 189 题，旧作业码仍可识别
@@ -34,6 +36,13 @@
   function catIcon(id) { return CAT[id] ? CAT[id].icon : '📝'; }
   function catName(id) { return CAT[id] ? CAT[id].name : id; }
   function lessonNames(q) { return (q.lessons || []).map(function (l) { return LES[l] ? LES[l].name : l; }).join('、'); }
+  function wordUnits() {
+    return WORD3_RAW.map(function (u) {
+      var n = 0;
+      WORD3.forEach(function (q) { if (q.lessonId === 'wd3_' + u.key) n++; });
+      return { key: u.key, name: u.name, n: n };
+    }).filter(function (u) { return u.n > 0; });
+  }
 
   var st = { screen: 'landing', builder: null, session: null, lastHw: null, backArm: 0 };
 
@@ -126,13 +135,21 @@
         '<div class="jy-card-head"><span class="jy-card-ico">📄</span><div><b>2026 四年级上册语文期末综合情境卷</b><small>语文老师提供 · 全卷 8 大题 42 题 · 客观题自动判分，主观题对照参考答案自评，习作不自动判分</small></div></div>' +
         '<div class="jy-paperacts"><button type="button" class="btn primary" id="jyFinalStart">开始做整套卷 →</button><button type="button" class="btn ghost" id="jyFinalPick">老师选题 / 布置作业</button></div>' +
       '</div>' : '';
+    var units = wordUnits();
+    var wordHtml = units.length ? '<div class="game-card jy-card jy-word-card">' +
+        '<div class="jy-card-head"><span class="jy-card-ico">🔤</span><div><b>期末生字词三轮默写 · 单元小通关</b><small>第三轮「看拼音写词语」· 第 1—8 单元共 ' + WORD3.length + ' 词 · 按单元点开就练，写完自动判对错</small></div></div>' +
+        '<div class="jy-wordunits">' + units.map(function (u) {
+          return '<button type="button" class="jy-wordchip" data-jywordunit="' + u.key + '"><b>' + esc(u.name) + '</b><small>' + u.n + ' 词 · 点开就练</small></button>';
+        }).join('') + '</div>' +
+        '<div class="jy-wordacts"><button type="button" class="btn ghost" id="jyWordAll">8 个单元连做（' + WORD3.length + ' 词）</button><button type="button" class="jy-link" id="jyWordPick">老师分单元布置 / 打印 →</button></div>' +
+      '</div>' : '';
     $('jyBody').innerHTML =
       '<div class="jy-hero">' +
         '<h2>📝 积累与运用专项</h2>' +
-        '<p>照着考试题型练：根据所学内容填空、理解性默写、字词释义、课文内容、选择题、判断题，以及老师期末卷里的看拼音写词语、句子练习、阅读理解和习作。共 ' + BANK.length + ' 题，做一套就能看到得分和逐题解析。</p>' +
+        '<p>照着考试题型练：根据所学内容填空、理解性默写、字词释义、课文内容、选择题、判断题，老师期末卷里的阅读理解与习作，还有《期末生字词三轮默写》的看拼音写词语。共 ' + BANK.length + ' 题，做一套就能看到得分和逐题解析。</p>' +
         '<div class="jy-hero-pills"><span class="jy-pill">四年级上册</span><span class="jy-pill">共 ' + BANK.length + ' 题</span><span class="jy-pill">' + LESSONS.length + ' 个课文/板块</span><span class="jy-pill">离线可用</span></div>' +
       '</div>' +
-      paperHtml +
+      paperHtml + wordHtml +
       '<div class="game-card jy-card">' +
         '<div class="jy-card-head"><span class="jy-card-ico">🎯</span><div><b>学生自己练</b><small>点一个范围马上开练，交卷自动判分、逐题讲解</small></div></div>' +
         '<div class="jy-quick-grid">' + qhtml + '</div>' +
@@ -151,6 +168,9 @@
     $('jyTeacherPick').onclick = function () { openBuilder('teacher'); };
     if ($('jyFinalStart')) $('jyFinalStart').onclick = startFinalPaper;
     if ($('jyFinalPick')) $('jyFinalPick').onclick = function () { openBuilder('teacher', 'paper_2026_final'); };
+    $$('#jyBody [data-jywordunit]').forEach(function (b) { b.onclick = function () { startWordUnit(b.dataset.jywordunit); }; });
+    if ($('jyWordAll')) $('jyWordAll').onclick = startAllWords;
+    if ($('jyWordPick')) $('jyWordPick').onclick = function () { openBuilder('teacher', WORD3_RAW.map(function (u) { return 'wd3_' + u.key; })); };
     $('jyCodeGo').onclick = submitCode;
     $('jyCodeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitCode(); });
   }
@@ -159,6 +179,19 @@
     var ids = (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []).map(function (q) { return q.id; });
     if (!ids.length) { toast('期末卷暂时没有题目'); return; }
     startSession({ mode: 'practice', title: '2026 四上期末综合情境卷（练习）', ids: ids, sourceKey: 'final2026' });
+  }
+
+  function startWordUnit(key) {
+    var unit = null;
+    wordUnits().forEach(function (u) { if (u.key === key) unit = u; });
+    var ids = WORD3.filter(function (q) { return q.lessonId === 'wd3_' + key; }).map(function (q) { return q.id; });
+    if (!unit || !ids.length) { toast('这个单元暂时没有词语'); return; }
+    startSession({ mode: 'practice', title: '期末字词默写 · 第三轮 · ' + unit.name + '（' + ids.length + ' 词）', ids: ids, sourceKey: 'word3_' + key });
+  }
+  function startAllWords() {
+    var ids = WORD3.map(function (q) { return q.id; });
+    if (!ids.length) { toast('暂时没有词语'); return; }
+    startSession({ mode: 'practice', title: '期末字词默写 · 第三轮 · 8 个单元连做（' + ids.length + ' 词）', ids: ids, sourceKey: 'word3_all' });
   }
 
   function quickStart(key) {
@@ -182,7 +215,8 @@
   function openBuilder(role, preselectLesson) {
     st.screen = 'builder'; st.lastHw = null;
     var pre = {};
-    if (preselectLesson) pre[preselectLesson] = true;
+    if (Array.isArray(preselectLesson)) preselectLesson.forEach(function (l) { pre[l] = true; });
+    else if (preselectLesson) pre[preselectLesson] = true;
     st.builder = { role: role, lessons: pre, type: 'all', checked: {} };
     var back = $('jyBack'); if (back) back.textContent = '← 返回';
     var badge = $('jyBadge'); if (badge) badge.textContent = role === 'teacher' ? '老师出题' : '自选练习';
@@ -205,6 +239,7 @@
   }
   function selectedIds() { return BANK.filter(function (q) { return st.builder.checked[q.id]; }).map(function (q) { return q.id; }); }
   function qPreview(q) {
+    if (q.py) return q.py + ' → ＿＿＿＿';
     if (q.type === 'choice') return q.stem + ' ' + q.options.map(function (o, i) { return 'ABCD'[i] + '. ' + o; }).join(' ');
     if (q.type === 'short') return q.stem + '（简答）';
     if (q.type === 'judge') return q.stem + '（判断对错）';
@@ -243,6 +278,7 @@
         var meta = '<span class="' + catBadgeClass('cat', q.cat) + '">' + c.icon + ' ' + c.name + '</span>' +
           '<span class="jy-qrow-src">' + esc(q.src || '') + '</span>' +
           '<span class="jy-qrow-les">· ' + esc(lessonNames(q)) + '</span>' +
+          (q.round3 ? '<span class="jy-auto jy-roundtag">默写本</span>' : '') +
           (q.auto ? '<span class="jy-auto">配套练习</span>' : '') +
           (q.paper ? '<span class="jy-auto jy-papertag">老师卷</span>' : '');
         listHtml += '<label class="jy-qrow' + (on ? ' on' : '') + '" data-qrow="' + q.id + '"><input type="checkbox" data-jycheck="' + q.id + '"' + (on ? ' checked' : '') + ' aria-label="选择第 ' + q.id + ' 题"><span class="jy-qrow-main"><span class="jy-qrow-meta">' + meta + '</span><span class="jy-qrow-stem">' + esc(qPreview(q)) + '</span></span></label>';
@@ -355,7 +391,7 @@
     $('jyCopyLink').onclick = function () { copyFromInput($('jyHwLink'), '作业链接已复制'); };
     $('jyCopyCode').onclick = function () { copyFromInput($('jyHwCode'), '作业码已复制'); };
     $('jyHwTry').onclick = function () { startSession({ mode: 'practice', title: '老师组卷 · 先做一遍（' + ids.length + ' 题）', ids: ids.slice(), sourceKey: 'custom' }); };
-    $('jyHwPrint').onclick = function () { printPaper(ids, '四年级上册 · 积累与运用专项'); };
+    $('jyHwPrint').onclick = function () { printPaper(ids, ids.every(function (id) { return MAP[id] && MAP[id].round3; }) ? '四年级上册 · 期末生字词三轮默写' : '四年级上册 · 积累与运用专项'); };
     var card = $('jyHwOutCard');
     if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); } }
     toast('作业已生成，共 ' + ids.length + ' 题');
@@ -440,6 +476,7 @@
       var ua = (ansArr && ansArr[k] !== undefined && ansArr[k] !== null) ? ansArr[k] : '';
       var len = String(q.answers[k][0] || '').replace(/[，。！？；、\s]/g, '').length;
       var width = Math.max(3, Math.min(len, 12)) + 1.4;
+      if (q.round3) width = Math.min(len, 12) * 1.12 + 1.8;
       var cls = 'jy-in';
       if (submitted) {
         var ok = q.answers[k].some(function (alt) { return norm(alt) === norm(ua); });
@@ -458,12 +495,12 @@
 
   function qHtml(q, idx, showPassage) {
     var s = st.session, sub = s.submitted, a = s.answers[q.id];
-    var head = '<div class="jy-qhead"><span class="jy-qno">' + (idx + 1) + '</span><span class="jy-qcat">' + catIcon(q.cat) + ' ' + catName(q.cat) + '</span><span class="jy-qsrc">' + esc(q.src || '') + (q.auto ? ' · 配套练习' : '') + (q.paper ? ' · 老师卷' : '') + '</span></div>';
+    var head = '<div class="jy-qhead"><span class="jy-qno">' + (idx + 1) + '</span><span class="jy-qcat">' + catIcon(q.cat) + ' ' + catName(q.cat) + '</span><span class="jy-qsrc">' + esc(q.src || '') + (q.round3 ? ' · 默写本' : '') + (q.auto ? ' · 配套练习' : '') + (q.paper ? ' · 老师卷' : '') + '</span></div>';
     var passage = showPassage ? passageHtml(q) : '';
     var body = '', fb = '', stateCls = '';
 
     if (q.type === 'fill') {
-      body = '<div class="jy-stem jy-fill-stem">' + fillStemHtml(q, sub, a) + '</div>';
+      body = (q.py ? '<div class="jy-word-py">' + esc(q.py) + '</div>' : '') + '<div class="jy-stem jy-fill-stem">' + fillStemHtml(q, sub, a) + '</div>';
       if (sub) {
         var okF = isFillCorrect(q, a);
         stateCls = okF ? 'is-right' : 'is-wrong';
@@ -514,7 +551,7 @@
         }
       }
     }
-    return '<div class="jy-q ' + stateCls + '" id="jyq-' + idx + '" data-jyq="' + q.id + '">' + passage + head + body + fb + '</div>';
+    return '<div class="jy-q ' + stateCls + (q.round3 ? ' jy-wordq' : '') + '" id="jyq-' + idx + '" data-jyq="' + q.id + '">' + passage + head + body + fb + '</div>';
   }
 
   function renderExam() {
@@ -664,6 +701,7 @@
      ============================================================ */
   function printPaper(ids, title) {
     var lastGroup = '';
+    var wordMode = ids.length > 0 && ids.every(function (id) { return MAP[id] && MAP[id].round3; });
     var qs = ids.map(function (id, idx) {
       var q = MAP[id], body = '', pre = '';
       if (q.passage && q.group && q.group !== lastGroup) {
@@ -671,7 +709,8 @@
       }
       if (q.group) lastGroup = q.group; else lastGroup = '';
       if (q.type === 'fill') {
-        body = esc(q.stem).replace(/\{(\d+)\}/g, '<span class="jy-ps-blank"></span>');
+        if (q.py) body = '<span class="jy-ps-py">' + esc(q.py) + '</span><span class="jy-ps-blank jy-ps-wordblank"></span>';
+        else body = esc(q.stem).replace(/\{(\d+)\}/g, '<span class="jy-ps-blank"></span>');
       } else if (q.type === 'choice') {
         body = esc(q.stem) + '<div class="jy-ps-opts">' + q.options.map(function (o, i) { return '<span class="jy-ps-opt">' + 'ABCD'[i] + '．' + esc(o) + '</span>'; }).join('') + '</div>';
       } else if (q.type === 'judge') {
@@ -683,7 +722,7 @@
       }
       return pre + '<div class="jy-ps-q"><span class="n">' + (idx + 1) + '．</span>' + body + '</div>';
     }).join('');
-    $('printSheet').innerHTML = '<div class="jy-ps"><div class="jy-ps-head"><h1>' + esc(title) + '</h1><p>姓名：____________　班级：____________　得分：____________</p></div><div class="jy-ps-meta">共 ' + ids.length + ' 题　出题时间：' + fmtTime(Date.now()) + '　（语文小书院 · 积累与运用专项）</div><div class="jy-ps-list">' + qs + '</div></div>';
+    $('printSheet').innerHTML = '<div class="jy-ps' + (wordMode ? ' jy-ps-words' : '') + '"><div class="jy-ps-head"><h1>' + esc(title) + '</h1><p>姓名：____________　班级：____________　得分：____________</p></div><div class="jy-ps-meta">共 ' + ids.length + ' 题　出题时间：' + fmtTime(Date.now()) + '　（语文小书院 · 积累与运用专项）</div><div class="jy-ps-list">' + qs + '</div></div>';
     setTimeout(function () { try { window.print(); } catch (e) { toast('这个浏览器不支持直接打印，可以按 Ctrl+P'); } }, 80);
   }
 
@@ -728,10 +767,10 @@
   }
   window.jyEnter = jyEnter;
   window.jyApp = {
-    bank: BANK, lessons: LESSONS, cats: CATS,
+    bank: BANK, lessons: LESSONS, cats: CATS, wordUnits: wordUnits,
     encodeIds: encodeIds, decodeCode: decodeCode,
     state: st, landing: landing, openBuilder: openBuilder, startSession: startSession,
-    openHomework: openHomework
+    openHomework: openHomework, startWordUnit: startWordUnit, startAllWords: startAllWords, printPaper: printPaper
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initJy); else initJy();
 })();
