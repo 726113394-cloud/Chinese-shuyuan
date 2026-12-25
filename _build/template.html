@@ -29,10 +29,16 @@
   </div>
   <nav class="side-nav" aria-label="快捷入口">
     <button class="side-item side-home" id="sideHome" type="button"><span class="side-ico">🏠</span><span class="side-txt"><b>返回书院</b><small>回到首页，重新选模块</small></span><span class="side-arrow">→</span></button>
-    <button class="side-item" id="sideSettings" type="button"><span class="side-ico">⚙️</span><span class="side-txt"><b>设置</b><small>音效开关 · 重置全部记录</small></span><span class="side-arrow">→</span></button>
+    <button class="side-item" id="sideSettings" type="button"><span class="side-ico">⚙️</span><span class="side-txt"><b>设置</b><small>音效 · 动效与渲染 · 重置记录</small></span><span class="side-arrow">→</span></button>
   </nav>
   <div class="side-foot">📱 可以离线使用；进度只保存在这台设备的浏览器里。</div>
 </aside>
+
+<!-- 分级动效 / 分级渲染层：由 app_fx.js 按设置开关，不挡点击 -->
+<div id="fxAura" aria-hidden="true"><i class="fxb fxb1"></i><i class="fxb fxb2"></i><i class="fxb fxb3"></i><i class="fxb fxb4"></i><i class="fxb fxb5"></i></div>
+<canvas id="lgStage" aria-hidden="true"></canvas>
+<canvas id="fxAmbient" aria-hidden="true"></canvas>
+<canvas id="fxConfetti" aria-hidden="true"></canvas>
 
 <main id="app">
 
@@ -193,6 +199,25 @@
       </div>
     </div>
     <div class="set-note">朗读全部使用内置的普通话示范音（晓晓），不调用浏览器自带语音、不联网也能听；录音跟读需要允许使用麦克风。</div>
+    <div class="set-row set-fx-row">
+      <span>✨ 动效丰富度</span>
+      <div class="seg seg-fx" id="setMotion" role="group" aria-label="动效丰富度">
+        <button type="button" data-v="0" aria-pressed="false">关闭</button>
+        <button type="button" data-v="1" aria-pressed="false">简约</button>
+        <button type="button" data-v="2" aria-pressed="false">标准</button>
+        <button type="button" data-v="3" aria-pressed="false">丰富</button>
+      </div>
+    </div>
+    <div class="set-note set-fx-note" id="setMotionNote"></div>
+    <div class="set-row set-fx-row">
+      <span>💎 渲染等级</span>
+      <div class="seg seg-fx" id="setRender" role="group" aria-label="渲染等级">
+        <button type="button" data-v="0" aria-pressed="false">标准</button>
+        <button type="button" data-v="1" aria-pressed="false">高级</button>
+        <button type="button" data-v="2" aria-pressed="false">液态玻璃</button>
+      </div>
+    </div>
+    <div class="set-note set-fx-note" id="setRenderNote"></div>
     <div class="set-btns">
       <button class="btn ghost" id="setClose" type="button">关闭</button>
       <button class="btn soft-red" id="setReset" type="button">重置全部记录</button>
