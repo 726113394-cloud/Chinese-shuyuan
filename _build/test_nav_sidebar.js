@@ -64,7 +64,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await send('Page.navigate', { url: url });
     for (let i = 0; i < 180; i++) { await sleep(60); if (await evalJS('document.readyState') === 'complete') break; }
     await sleep(350);
-    await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
+    await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
 
     /* 1. 初始结构：右上角齿轮已移除，侧边栏是隐藏的 */
     const init = await evalJS('(function(){var d=document.getElementById("sideDrawer"),f=document.getElementById("homeFab");return {setFab:!!document.getElementById("setFab"),fabTxt:f.textContent.trim(),fabLabel:f.getAttribute("aria-label"),expanded:f.getAttribute("aria-expanded"),drawer:!!d,ariaHidden:d.getAttribute("aria-hidden"),open:document.body.classList.contains("side-open"),vis:getComputedStyle(d).visibility};})()');
