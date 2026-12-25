@@ -2,7 +2,8 @@
    用法：node _build/test_fx.js   （截图输出到 SHOT_DIR 或系统临时目录）
    覆盖：默认等级 / 设置面板两组分级 / 0-3 动效等级切换与持久化 / 涟漪 / 答对高分礼花 /
         高级渲染 CSS 磨砂 / 液态玻璃 WebGL2 初始化与站台数据形状 / 子页面顶栏与标签玻璃 /
-        暂停冻结与恢复 / 鼠标 3D 倾斜 / 刷新后保持 / WebGL 不可用自动退回高级渲染。 */
+        按需静态折射（静止 1 秒多不重绘、无逐帧循环与定时器；滚动/切页才补帧）/ 鼠标 3D 倾斜 /
+        刷新后保持 / WebGL 不可用自动退回高级渲染。*/
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -151,9 +152,9 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     const lgAfter = await evalJS('(function(){var c=document.querySelector("#view-home .card");var cs=getComputedStyle(c);return {cardBg:cs.backgroundColor,cardShadow:cs.boxShadow,aura:getComputedStyle(document.getElementById("fxAura")).display};})()');
     check('液态玻璃下卡片 DOM 背景透明、原阴影与磨砂背景层隐藏（玻璃由 WebGL 画在下面）', /rgba\(0, 0, 0, 0\)/.test(lgAfter.cardBg) && lgAfter.cardShadow === 'none' && lgAfter.aura === 'none', lgAfter);
     const g1 = (await stateOf()).glass;
-    await sleep(700);
+    await sleep(1000);
     const g2 = (await stateOf()).glass;
-    check('动效丰富 + 液态玻璃：逐帧推进时间并持续重绘，无 WebGL 错误', g2.time > g1.time + 0.05 && g2.frames > g1.frames && g2.renderCount > g1.renderCount && g2.glErr === 0, { t1: g1.time, t2: g2.time, f1: g1.frames, f2: g2.frames, renders: g2.renderCount, err: g2.glErr, backend: g2.backend, software: g2.software });
+    check('动效丰富 + 液态玻璃（禁止实时）：静止 1 秒不推进时间、不重绘任何一帧、无挂起 rAF、无定时器，快照标明 on-demand', g1.time === 0 && g2.time === 0 && g2.frames === g1.frames && g2.renderCount === g1.renderCount && g1.mode === 'on-demand' && g1.realtime === false && g1.timer === 0 && g1.rafPending === false && g1.frames > 0 && g2.glErr === 0, { g1: { time: g1.time, frames: g1.frames, renders: g1.renderCount, mode: g1.mode, timer: g1.timer, raf: g1.rafPending }, g2: { time: g2.time, frames: g2.frames, renders: g2.renderCount, err: g2.glErr, backend: g2.backend, software: g2.software } });
     await shot('fx_06_liquid_home_mobile');
 
     /* 滚到底：复习本横条与使用提示进入视口后也变成液态玻璃 */
@@ -178,19 +179,22 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await shot('fx_08_liquid_jy_mobile');
     await evalJS('showView("home")'); await sleep(900);
 
-    /* ---------- 7. 暂停冻结与恢复 ---------- */
+    /* ---------- 7. 动效开关：玻璃始终是按需静态贴图，关/开动效都绝不逐帧刷新 ---------- */
+    try { await send('Page.bringToFront'); } catch (e) {}
+    const pBridge = (await stateOf()).glass;
     await evalJS('ywFx.setMotion(0)'); await sleep(500);
     const p1 = (await stateOf());
-    await sleep(500);
+    await sleep(700);
     const p2 = (await stateOf());
-    check('动效关闭时液态玻璃冻结画面：时间不再前进、帧数不再增加，但玻璃仍完整显示', p1.glass.time === p2.glass.time && p1.glass.frames === p2.glass.frames && p2.glass.active === true && p2.glass.renderCount > 0 && p2.ambient.on === false, { t1: p1.glass.time, t2: p2.glass.time, f1: p1.glass.frames, f2: p2.glass.frames, ambient: p2.ambient });
-    try { await send('Page.bringToFront'); } catch (e) {}
+    check('动效关闭：液态玻璃画面静止（time 恒 0、设置变化最多补 1 帧后不再重绘、无挂起 rAF），玻璃仍完整显示，氛围粒子关闭', p1.glass.time === 0 && p2.glass.time === 0 && p1.glass.time === p2.glass.time && p1.glass.frames === p2.glass.frames && p1.glass.renderCount === p2.glass.renderCount && (p1.glass.frames - pBridge.frames) <= 2 && p2.glass.active === true && p2.glass.renderCount > 0 && p2.glass.mode === 'on-demand' && p2.glass.rafPending === false && p2.ambient.on === false, { t1: p1.glass.time, t2: p2.glass.time, f1: p1.glass.frames, f2: p2.glass.frames, before: pBridge.frames, ambient: p2.ambient });
     await sleep(300);
-    await evalJS('ywFx.setMotion(3)'); await sleep(800);
+    await evalJS('ywFx.setMotion(3)'); await sleep(900);
     const p3s = await stateOf();
     const p3 = p3s.glass;
-    const p3dbg = await evalJS('(function(){var G=ywFx._internal.GL;return {raf:G.raf,hidden:document.hidden,vis:document.visibilityState,now:Math.round(performance.now()),visLog:window.__visLog,active:G.active,ready:G.ready,motion:ywFx.getState().motion,eff:ywFx.getState().effectiveMotion};})()');
-    check('重新选回丰富动效：液态玻璃时间与帧数恢复推进，氛围粒子重新启动', p3.time > p2.glass.time + 0.03 && p3.frames > p2.glass.frames && p3.active === true && p3s.ambient.on === true, { t2: p2.glass.time, t3: p3.time, f2: p2.glass.frames, f3: p3.frames, dbg: p3dbg, amb: p3s.ambient });
+    const p3dbg = await evalJS('(function(){var G=ywFx._internal.GL;return {raf:G.raf,hidden:document.hidden,vis:document.visibilityState,active:G.active,ready:G.ready,motion:ywFx.getState().motion,eff:ywFx.getState().effectiveMotion};})()');
+    await sleep(800);
+    const p4s = await stateOf();
+    check('重新选回丰富动效：国风氛围粒子重新启动并推进，液态玻璃最多只补画 1 帧设置变化就继续静止（不恢复逐帧循环）', p3s.ambient.on === true && p3s.ambient.time > 0.1 && p3.active === true && p3.time === 0 && p3.frames >= p2.glass.frames && (p3.frames - p2.glass.frames) <= 2 && p4s.glass.frames === p3.frames && p4s.glass.time === 0 && p3.glErr === 0 && p4s.glass.rafPending === false, { f2: p2.glass.frames, f3: p3.frames, f4: p4s.glass.frames, t3: p3.time, dbg: p3dbg, amb: p3s.ambient });
 
     /* ---------- 8. 桌面视口 + 鼠标 3D 倾斜 ---------- */
     try { await send('Page.bringToFront'); } catch (e) {}
@@ -202,7 +206,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await shot('fx_09_liquid_home_desktop');
 
     /* 鼠标 3D 倾斜只在非液态玻璃时生效：先切到标准渲染（动效仍为丰富） */
-    await evalJS('ywFx.setRender(0)'); await sleep(400);
+    await evalJS('ywFx.setRender(0)'); await sleep(950);
     const cardR = await evalJS('(function(){var r=document.querySelector("#view-home .card").getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};})()');
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: cardR.x + cardR.w * 0.82, y: cardR.y + cardR.h * 0.22 });
     await sleep(220);
@@ -225,9 +229,11 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     for (let i = 0; i < 240; i++) { await sleep(80); if (await evalJS('location.search.indexOf("again=1") >= 0 && document.readyState === "complete" && typeof ywFx !== "undefined"')) break; }
     await sleep(1500);
     const re = await stateOf();
-    check('刷新后自动恢复「丰富 + 液态玻璃」：drawing 正常、粒子运行、设置面板选中项一致', re.motion === 3 && re.render === 2 && /(^| )fx-3( |$)/.test(re.html) && /(^| )rd-2( |$)/.test(re.html) && re.body.indexOf('lg-on') >= 0 && re.glass.ready && re.glass.active && re.glass.time > 0.1 && re.ambient.on === true && re.glass.glErr === 0, { motion: re.motion, render: re.render, html: re.html, body: re.body, glass: { ready: re.glass.ready, active: re.glass.active, time: re.glass.time, err: re.glass.glErr }, ambient: re.ambient });
+    await sleep(800);
+    const re2 = await stateOf();
+    check('刷新后自动恢复「丰富 + 液态玻璃」：按需静态出图（静止后不再重绘、time 恒 0）、粒子运行、设置面板选中项一致', re.motion === 3 && re.render === 2 && /(^| )fx-3( |$)/.test(re.html) && /(^| )rd-2( |$)/.test(re.html) && re.body.indexOf('lg-on') >= 0 && re.glass.ready && re.glass.active && re.glass.time === 0 && re.glass.frames > 0 && re.glass.mode === 'on-demand' && re.glass.rafPending === false && re.glass.frames === re2.glass.frames && re.ambient.on === true && re.glass.glErr === 0, { motion: re.motion, render: re.render, html: re.html, body: re.body, glass: { ready: re.glass.ready, active: re.glass.active, time: re.glass.time, frames: re.glass.frames, idleAfter: re2.glass.frames, err: re.glass.glErr }, ambient: re.ambient });
     const reSet = await evalJS('(function(){openSettings();return {m:document.querySelector("#setMotion button.on").textContent,r:document.querySelector("#setRender button.on").textContent,rNote:document.getElementById("setRenderNote").textContent};})()');
-    check('重开设置面板：选中「丰富」「液态玻璃」，说明提示逐帧渲染较耗电', reSet.m === '丰富' && reSet.r === '液态玻璃' && /逐帧渲染更耗电/.test(reSet.rNote), reSet);
+    check('重开设置面板：选中「丰富」「液态玻璃」，说明写明按需折射、不逐帧刷新、静止不耗电，绝不出现「实时」字样', reSet.m === '丰富' && reSet.r === '液态玻璃' && /按需折射/.test(reSet.rNote) && /不逐帧刷新/.test(reSet.rNote) && /静止时不耗电/.test(reSet.rNote) && reSet.rNote.indexOf('实时') < 0 && reSet.rNote.indexOf('逐帧渲染更耗电') < 0, reSet);
     await sleep(500);
     await shot('fx_11_liquid_desktop_reload');
 
