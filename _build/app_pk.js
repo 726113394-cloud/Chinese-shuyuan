@@ -1,59 +1,140 @@
 /* ============================================================
    🤖 AI 分身 PK · 语文练习站台（四年级上册）
-   名单/分身来自作业过关墙语文场次；血量 PK：同题抢答 / 个人题卡；
-   1v1 与多人个人赛（我 + 2 位分身）；独立战绩 aiPkLocalYwV1。
+   · 选人层照搬英语站台 / 数学思维闯关的 AI 分身 PK：只输入班级 + 学号，
+     页面不显示任何学生姓名（数据文件里也已全部改成「姓+小+名」化名）。
+   · 对战层升级为竞技场：血条卡、倒计时条、战况播报、战后评级；
+     攻击特效与音效统一走 window.PKFX（与英语 / 数学同一套引擎：
+     剑 / 法杖唤雷 / 箭 / 枪随机出招，挥砍、聚能、雷击、碎裂、命中音效）。
+   · 难度沿用降档：你答对扣分身 20 血，分身答对只扣你 10 血；
+     同题抢答 10 题（每题 22 秒）/ 个人题卡 8 题（米字格），分身放慢并降正确率。
    ============================================================ */
 'use strict';
 (function () {
   if (typeof window === 'undefined') return;
+
   var CLASSES = window.__AI_CLASSES__ || {};
   var LS_KEY = 'aiPkLocalYwV1';
-  /* 米字格书写更花时间：PK 已整体降难度——分身答对率下调、答题放慢、只扣学生 10 血 */
+  var AI_TOOL = 'yw';
   var MAX_Q_RACE = 10, MAX_Q_CARD = 8, Q_MS = 22000, HIT = 20, AI_HIT = 10, HP0 = 100;
-  function qLimit(mode) { return mode === 'card' ? MAX_Q_CARD : MAX_Q_RACE; }
-  function aiAccOf(stu) { var p = Number(stu && stu.p) || 0.6; return Math.max(0.25, Math.min(0.65, p * 0.7)); }
-  var TIERS = [{ id: 'S', min: 90, icon: '👑' }, { id: 'A', min: 80, icon: '🥇' }, { id: 'B', min: 70, icon: '🥈' }, { id: 'C', min: 60, icon: '🥉' }, { id: 'D', min: -1e9, icon: '🌱' }];
-  function tierOf(v) { v = Number(v) || 0; for (var i = 0; i < TIERS.length; i++) if (v >= TIERS[i].min) return TIERS[i]; return TIERS[TIERS.length - 1]; }
-  function loadDb() { try { var d = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); if (d && d.students) return d; } catch (e) {} return { students: {} }; }
-  function saveDb(d) { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch (e) {} }
-  function keyOf(cls, stu) { return cls + '|' + stu.n; }
-  function recOf(cls, stu) { var db = loadDb(), k = keyOf(cls, stu), r = db.students[k]; if (!r || typeof r.rating !== 'number') r = { rating: Number(stu.a) || 60, played: 0, wins: 0, losses: 0, history: [] }; return { db: db, key: k, rec: r }; }
-  function effOf(db, cls, stu) { var r = db.students[keyOf(cls, stu)]; return (r && typeof r.rating === 'number') ? r.rating : (Number(stu.a) || 60); }
-  function listOf(cls) { return CLASSES[cls] || []; }
+  var PK_SND_KEY = 'ywPkSound.v1';
+
+  var TIERS = [
+    { id: 'S', name: 'S 王者', lv: 5, min: 90, icon: '👑' },
+    { id: 'A', name: 'A 大师', lv: 4, min: 80, icon: '🥇' },
+    { id: 'B', name: 'B 精英', lv: 3, min: 70, icon: '🥈' },
+    { id: 'C', name: 'C 新锐', lv: 2, min: 60, icon: '🥉' },
+    { id: 'D', name: 'D 潜力', lv: 1, min: -1e9, icon: '🌱' }
+  ];
+  var TIER_ICON = { S: '👑', A: '🥇', B: '🥈', C: '🥉', D: '🌱' };
+
+  function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-
-  /* ---------- 四上考试题型题库：同题抢答用选择题型，个人题卡用书写题型 ---------- */
   function norm(s) { return String(s || '').replace(/[\s，。！？；：、“”‘’（）()《》〈〉—…·,.!?;:'"\-]/g, ''); }
+  function tierOf(v) { v = Number(v) || 0; for (var i = 0; i < TIERS.length; i++) if (v >= TIERS[i].min) return TIERS[i]; return TIERS[TIERS.length - 1]; }
+  function tierByLv(lv) { for (var i = 0; i < TIERS.length; i++) if (TIERS[i].lv === lv) return TIERS[i]; return tierOf(60); }
+  function listOf(cls) { return CLASSES[cls] || []; }
+  function classNames() { return Object.keys(CLASSES); }
+  function findStu(cls, raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return null;
+    var arr = listOf(cls);
+    for (var i = 0; i < arr.length; i++) if (String(arr[i].n) === s) return arr[i];
+    if (/^\d+$/.test(s)) { var num = parseInt(s, 10); for (var j = 0; j < arr.length; j++) if (parseInt(arr[j].n, 10) === num) return arr[j]; }
+    return null;
+  }
+  function qLimit(mode) { return mode === 'card' ? MAX_Q_CARD : MAX_Q_RACE; }
+  function aiAccOf(stu) { var p = Number(stu && stu.p) || 0.6; return Math.max(0.25, Math.min(0.65, p * 0.7)); }
+  function effMotion() { try { return (window.ywFx && ywFx.getState) ? ywFx.getState().effectiveMotion : 2; } catch (e) { return 2; } }
+
+  /* ============================================================
+     本地战绩 & 匹配等级（与英语站台 / 数学思维闯关同一套，战绩独立保存）
+     ============================================================ */
+  function loadAiDb() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && d.students) {
+          var dirty = false;
+          Object.keys(d.students).forEach(function (k) {
+            var h = d.students[k] && d.students[k].history;
+            if (h && h.forEach) h.forEach(function (r) { if (r && ('meName' in r || 'oppName' in r)) { delete r.meName; delete r.oppName; dirty = true; } });
+          });
+          if (dirty) { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch (e2) {} }
+          return d;
+        }
+      }
+    } catch (e) {}
+    return { students: {} };
+  }
+  function saveAiDb(db) { try { localStorage.setItem(LS_KEY, JSON.stringify(db)); } catch (e) {} }
+  function stuKey(cls, stu) { return cls + '|' + stu.n; }
+  function getRec(cls, stu) {
+    var db = loadAiDb(), k = stuKey(cls, stu), r = db.students[k];
+    if (!r || typeof r.rating !== 'number') r = { rating: Number(stu.a) || 60, level: tierOf(stu.a).lv, played: 0, wins: 0, losses: 0, recent: [], history: [] };
+    if (!r.level) r.level = tierOf(r.rating).lv;
+    if (!r.recent) r.recent = [];
+    if (!r.history) r.history = [];
+    r.played = r.played || 0; r.wins = r.wins || 0; r.losses = r.losses || 0;
+    if (!db.students[k]) db.students[k] = r;
+    return { db: db, key: k, rec: r };
+  }
+  function getOppEff(db, cls, opp) {
+    var r = db.students[stuKey(cls, opp)];
+    if (r && typeof r.rating === 'number' && typeof r.level === 'number' && r.history && r.history.length) return { rating: r.rating, level: r.level };
+    return { rating: Number(opp.a) || 60, level: tierOf(opp.a).lv };
+  }
+  function recommendOpponent(cls, meStuArg) {
+    var g = getRec(cls, meStuArg), rec = g.rec, db = g.db, arr = listOf(cls);
+    if (!arr.length) return null;
+    var counts = {};
+    (rec.history || []).forEach(function (h) { if (h.oppKey) counts[h.oppKey] = (counts[h.oppKey] || 0) + 1; });
+    var cands = [];
+    arr.forEach(function (s) {
+      if (String(s.n) === String(meStuArg.n)) return;
+      var e = getOppEff(db, cls, s);
+      cands.push({ stu: s, rating: e.rating, level: e.level, played: counts[stuKey(cls, s)] || 0 });
+    });
+    if (!cands.length) return null;
+    var myR = rec.rating, myLv = rec.level;
+    var same = cands.filter(function (c) { return c.level === myLv; });
+    var up = same.filter(function (c) { return c.rating > myR + 0.05; }).sort(function (a, b) { return (a.played - b.played) || (a.rating - b.rating); });
+    if (up.length) return { stu: up[0].stu, kind: 'same-up', level: myLv, rating: up[0].rating, played: up[0].played };
+    if (same.length) { same.sort(function (a, b) { return (a.played - b.played) || (Math.abs(a.rating - myR) - Math.abs(b.rating - myR)); }); return { stu: same[0].stu, kind: 'same', level: myLv, rating: same[0].rating, played: same[0].played }; }
+    var lower = cands.filter(function (c) { return c.level < myLv; }).sort(function (a, b) { return (b.level - a.level) || (Math.abs(a.rating - myR) - Math.abs(b.rating - myR)) || (a.played - b.played); });
+    if (lower.length) return { stu: lower[0].stu, kind: 'lower', level: lower[0].level, rating: lower[0].rating, played: lower[0].played };
+    var higher = cands.filter(function (c) { return c.level > myLv; }).sort(function (a, b) { return (a.level - b.level) || (a.rating - b.rating); });
+    return { stu: higher[0].stu, kind: 'higher', level: higher[0].level, rating: higher[0].rating, played: higher[0].played };
+  }
+
+  /* ============================================================
+     题库：同题抢答用选择题型，个人题卡用米字格书写题型
+     ============================================================ */
   var QPOOL = [], QCARD = [];
   function buildPool() {
     QPOOL = []; QCARD = [];
     if (typeof TB4A === 'undefined') return;
     var D = TB4A, ws = D.words || [], sz = D.shizi || [], ps = D.poems || [], rj = D.riji || [], xz = D.xiezi || [];
-    // 词语表：看拼音选词语（抢答） / 看拼音写词语（题卡）
     ws.forEach(function (it) {
       var wrong = shuffle(ws.filter(function (x) { return x.w !== it.w; })).slice(0, 3).map(function (x) { return x.w; });
       if (wrong.length === 3) QPOOL.push({ cat: '词语表·看拼音选词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '这是四上词语表里的哪个词？', opts: shuffle([it.w].concat(wrong)), ans: it.w, tip: '「' + it.w + '」读作 ' + it.p + '。' });
       QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（在米字格里按笔顺写）', ans: it.w, tip: '正确写法：' + it.w + '（' + it.p + '）' });
     });
-    // 写字表：看拼音写汉字（题卡）
     xz.forEach(function (u) { (u.chars || []).forEach(function (it) { QCARD.push({ type: 'write', cat: '写字·看拼音写汉字', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写汉字', ans: it.c, tip: '正确写法：' + it.c + '（' + it.p + '）' }); }); });
-    // 识字表：看字选读音（抢答）
     var used = {};
     sz.forEach(function (it) {
       if (used[it.c]) return; used[it.c] = 1;
       var wrong = shuffle(sz.filter(function (x) { return x.p !== it.p; })).slice(0, 3).map(function (x) { return x.p; });
       if (wrong.length === 3) QPOOL.push({ cat: '识字表·选正确读音', q: '「' + esc(it.c) + '」的正确读音是？', sub: '四上识字表', opts: shuffle([it.p].concat(wrong)), ans: it.p, tip: '「' + it.c + '」读 ' + it.p + '。' });
     });
-    // 古诗注释（抢答）
     var allNotes = [];
     ps.forEach(function (p) { (p.notes || []).forEach(function (n) { allNotes.push({ w: n.w, m: n.m, t: p.title }); }); });
     allNotes.forEach(function (n) {
       var wrong = shuffle(allNotes.filter(function (x) { return x.m !== n.m; })).slice(0, 3).map(function (x) { return x.m; });
       if (wrong.length === 3) QPOOL.push({ cat: '古诗词·注释', q: '《' + esc(n.t) + '》中「' + esc(n.w) + '」是什么意思？', sub: '注释考查', opts: shuffle([n.m].concat(wrong)), ans: n.m, tip: n.w + '：' + n.m + '。' });
     });
-    // 古诗上下句：抢答四选一 + 题卡填空
     var allLines = [];
     ps.forEach(function (p) { (p.lines || []).forEach(function (l, i) { if (i > 0) allLines.push({ l: l, prev: p.lines[i - 1], t: p.title }); }); });
     allLines.forEach(function (x) {
@@ -62,7 +143,6 @@
       if (wrong.length === 3) QPOOL.push({ cat: '古诗词·上下句', q: '「' + esc(x.prev) + '」的下一句是？', sub: '《' + x.t + '》', opts: shuffle([x.l].concat(wrong)), ans: x.l, tip: x.prev + x.l });
       QCARD.push({ type: 'write', cat: '填空·古诗上下句', q: '「' + esc(x.prev) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: '《' + x.t + '》补出下一句', ans: x.l, tip: x.prev + x.l });
     });
-    // 日积月累：抢答出处 + 题卡填空
     rj.forEach(function (g) { (g.items || []).forEach(function (it) {
       var others = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.src && x.t !== it.t; }));
       if (it.src) { var opts = [it.t]; others.slice(0, 3).forEach(function (x) { opts.push(x.t); }); if (opts.length === 4) QPOOL.push({ cat: '日积月累·出处', q: '「' + esc(it.t) + '」出自哪里？', sub: g.kind, opts: shuffle(opts), ans: it.t, tip: it.t + ' ——' + it.src }); }
@@ -77,77 +157,170 @@
   }
   function getQ(kind) { if (!QPOOL.length) buildPool(); return pick(kind === 'card' && QCARD.length ? QCARD : QPOOL); }
 
-  /* ---------- 状态 ---------- */
-  var ui = {}, st = null;
-  function injectCss() {
-    if (document.getElementById('pkCss')) return;
-    var s = document.createElement('style'); s.id = 'pkCss';
-    s.textContent = '#pkLayer{position:fixed;inset:0;z-index:9999;background:rgba(24,20,14,.62);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px;box-sizing:border-box}#pkLayer.on{display:flex}#pkBox{width:min(720px,100%);background:#fffaf0;border-radius:18px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);font-size:15px;color:#2b2116}#pkBox h3{margin:0 0 8px;font-size:1.25em}#pkBox .pk-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}#pkBox select,#pkBox input{padding:7px 9px;border:1px solid #d8c7a8;border-radius:9px;font-size:1em;background:#fff}#pkBox .pk-btn{border:0;border-radius:99px;padding:8px 16px;font-weight:700;cursor:pointer;background:#f0e2c6;color:#4a3416}#pkBox .pk-btn.pri{background:linear-gradient(135deg,#6d28d9,#2563eb);color:#fff}#pkBox .pk-btn.ok{background:#2f9e6f;color:#fff}#pkBox .pk-btn:disabled{opacity:.45;cursor:default}#pkBox .pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;max-height:170px;overflow:auto;padding:4px;border:1px dashed #d8c7a8;border-radius:10px;background:#fffdf8}#pkBox .pk-stu{padding:6px 4px;border:1px solid #eadbc0;border-radius:8px;background:#fff;cursor:pointer;font-size:.9em;text-align:center}#pkBox .pk-stu.on{outline:2px solid #6d28d9;background:#f3e8ff}#pkBox .pk-card{border:1px solid #eadbc0;border-radius:12px;padding:10px;margin:8px 0;background:#fff}#pkBox .pk-q{font-size:1.22em;line-height:1.6;margin:10px 0;font-weight:700}#pkBox .pk-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#pkBox .pk-opt{padding:10px 8px;border:1.5px solid #d8c7a8;border-radius:12px;background:#fff;font-size:1.02em;cursor:pointer;font-weight:600;color:#2b2116}#pkBox .pk-opt.right{border-color:#2f9e6f;background:#e9faf1}#pkBox .pk-opt.wrong{border-color:#d9534f;background:#fdecea}#pkBox .pk-hprow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#pkBox .pk-hpc{flex:1;min-width:130px;border:1px solid #eadbc0;border-radius:12px;padding:8px;background:#fff}#pkBox .pk-hpbar{height:12px;border-radius:8px;background:#eee;overflow:hidden;margin-top:5px}#pkBox .pk-hpbar i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .3s}#pkBox .pk-hpc.dead{opacity:.5}#pkBox .pk-wrongitem{border-left:3px solid #d9534f;padding:6px 9px;margin:6px 0;background:#fff6f5;border-radius:6px;font-size:.94em}#pkBox .pk-py{letter-spacing:.05em;color:#6d28d9;font-weight:700}#pkBox .pk-tag{display:inline-block;padding:1px 8px;border-radius:99px;background:#f3e8ff;color:#6d28d9;font-size:.78em;font-weight:700;margin-right:4px}#pkBox .pk-mask{margin-top:10px}#pkBox .pk-prog{font-size:.86em;color:#7a6a52}#pkBox details summary{cursor:pointer;color:#6d28d9}';
-    document.head.appendChild(s);
-  }
-  function injectEntry() {
-    injectCss();
-    var cards = document.querySelector('#view-home .cards');
-    if (cards && !document.getElementById('cardPk')) {
-      var b = document.createElement('button'); b.className = 'card'; b.id = 'cardPk'; b.type = 'button';
-      b.style.cssText = 'border-color:#c4b5fd;background:linear-gradient(135deg,#f5f3ff,#eef2ff)';
-      b.innerHTML = '<span class="card-ico">🤖</span><span class="card-txt"><span class="card-nm">AI 分身 PK</span><span class="card-ds">血量对战 · 同题抢答 / 个人题卡 · 1v1 / 多人个人赛 · 四上题库</span></span><span class="card-go">挑战 →</span>';
-      b.addEventListener('click', openHome); cards.appendChild(b);
-    }
-    if (!document.getElementById('pkLayer')) {
-      var d = document.createElement('div'); d.id = 'pkLayer'; d.innerHTML = '<div id="pkBox"></div>';
-      d.addEventListener('click', function (e) { if (e.target === d) closePk(); });
-      document.body.appendChild(d);
-    }
-  }
-  function closePk() { if (st && st.timer) { clearTimeout(st.timer); st.timer = null; } if (st && st.aiTimers) st.aiTimers.forEach(clearTimeout); document.getElementById('pkLayer').classList.remove('on'); }
-  function show(html) { document.getElementById('pkBox').innerHTML = html; document.getElementById('pkLayer').classList.add('on'); }
+  /* ============================================================
+     选人层：只按学号选，不显示姓名
+     ============================================================ */
+  var sel = { cls: '四班', meNo: '', rivalNo: '', mode: 'race', scale: '1v1' };
+  var meStu = null, rivalStu = null;
+  var selClass, inMe, inRival, meCard, rivalCard, startBtn, recHint, statusEl, layerEl;
 
-  /* ---------- 选人 ---------- */
-  var sel = { cls: '四班', meNo: null, rivalNo: null, mode: 'race', scale: '1v1' };
-  function openHome() { sel.meNo = null; sel.rivalNo = null; showSel(); }
+  function ensureLayer() {
+    layerEl = $('pkLayer');
+    if (!layerEl) {
+      layerEl = document.createElement('div'); layerEl.id = 'pkLayer'; layerEl.className = 'pk-layer';
+      layerEl.innerHTML = '<div id="pkBox"></div>';
+      document.body.appendChild(layerEl);
+      layerEl.addEventListener('click', function (e) { if (e.target === layerEl) closePk(); });
+    }
+    if (!$('aiPkResultLayer')) {
+      var rl = document.createElement('div'); rl.id = 'aiPkResultLayer'; rl.className = 'aipk-res-layer';
+      document.body.appendChild(rl);
+    }
+  }
+  function profileHtml(stu, isAi) {
+    var icon = TIER_ICON[String(stu.t || 'D').charAt(0)] || '🌱';
+    var aiAcc = Math.round(aiAccOf(stu) * 100);
+    return '<div class="aipk-pname">' + (isAi ? '🤖 对手 · 学号 ' : '我 · 学号 ') + esc(stu.n) + ' <small>' + icon + ' ' + esc(stu.t || '') + '</small></div>' +
+      '<div class="aipk-stats"><span>' + (isAi ? '战斗指数' : '我的指数') + ' <b>' + esc(stu.a) + '</b></span><span>档案答对率 <b>' + Math.round(stu.p * 100) + '%</b></span>' +
+      (isAi ? '<span>PK 实战约 <b>' + aiAcc + '%</b></span>' : '') + '<span>答题节奏 <b>约 ' + Number(stu.d).toFixed(1) + ' 秒/题</b></span></div>' +
+      '<div class="aipk-sub">' + (isAi ? 'AI 数据分身 · 按该学号同学平时语文表现模拟，会犹豫也会偶尔答错 · 已放慢速度' : '本人上场答题 · 你的分身档案只作参考（页面不显示任何姓名）') + '</div>';
+  }
+  function paintMe() {
+    var raw = inMe.value;
+    meStu = findStu(selClass.value, raw);
+    sel.meNo = meStu ? meStu.n : '';
+    if (!String(raw).trim()) { meCard.className = 'aipk-profile empty'; meCard.textContent = '输入你的学号后显示'; }
+    else if (!meStu) { meCard.className = 'aipk-profile err'; meCard.textContent = selClass.value + '里没有学号 ' + String(raw).trim() + '，请检查一下'; }
+    else { meCard.className = 'aipk-profile ok'; meCard.innerHTML = profileHtml(meStu, false); }
+    refreshStart(); updateAiStatus();
+  }
+  function paintRival() {
+    var raw = inRival.value;
+    rivalStu = findStu(selClass.value, raw);
+    sel.rivalNo = rivalStu ? rivalStu.n : '';
+    if (!String(raw).trim()) { rivalCard.className = 'aipk-profile empty'; rivalCard.textContent = '输入对手学号，或点上面的快捷按钮'; }
+    else if (!rivalStu) { rivalCard.className = 'aipk-profile err'; rivalCard.textContent = selClass.value + '里没有学号 ' + String(raw).trim() + '，请检查一下'; }
+    else { rivalCard.className = 'aipk-profile ok'; rivalCard.innerHTML = profileHtml(rivalStu, true); }
+    refreshStart();
+  }
+  function refreshStart() { if (startBtn) startBtn.disabled = !(meStu && rivalStu); }
+  function updateAiStatus() {
+    var el = $('aiPkStatus'); if (!el) return;
+    if (!meStu) { el.style.display = 'none'; return; }
+    var g = getRec(selClass.value, meStu), rec = g.rec, t = tierByLv(rec.level);
+    el.style.display = 'block';
+    el.innerHTML = '🎯 当前匹配等级：<b>' + t.icon + ' ' + t.name + '</b> · 积分 <b>' + Number(rec.rating).toFixed(1) + '</b><span class="aipk-st">已打 ' + (rec.played || 0) + ' 场 · ' + (rec.wins || 0) + ' 胜 ' + (rec.losses || 0) + ' 负</span>';
+  }
+  function onRecommendClick() {
+    var hint = $('aiPkRecHint');
+    if (!meStu) { if (hint) { hint.style.display = 'block'; hint.textContent = '先输入并确认你的学号，再给你推荐对手。'; } inMe.focus(); return; }
+    var r = recommendOpponent(selClass.value, meStu);
+    if (!r) { if (hint) { hint.style.display = 'block'; hint.textContent = '这个班暂时没有其他学号可以推荐。'; } return; }
+    inRival.value = r.stu.n; paintRival();
+    var g = getRec(selClass.value, meStu), rec = g.rec, myT = tierByLv(rec.level), oppT = tierByLv(r.level);
+    var diff = r.rating - rec.rating;
+    var why = r.kind === 'same-up' ? ('同等级 ' + myT.name + ' 里，比你高 ' + Math.abs(diff).toFixed(1) + ' 分的对手' + (r.played ? '（已交手 ' + r.played + ' 次）' : '（还没交过手）'))
+      : r.kind === 'same' ? ('同等级 ' + myT.name + ' 里实力最接近的对手')
+      : r.kind === 'lower' ? ('你最近输得较多，匹配等级在 ' + myT.name + '；先推荐低一级的 ' + oppT.name + ' 对手找找手感')
+      : ('同级暂时没有合适的，先挑战高一级的 ' + oppT.name + ' 对手');
+    if (hint) { hint.style.display = 'block'; hint.innerHTML = '✨ 推荐 <b>学号 ' + esc(r.stu.n) + '</b> 的 AI 分身：' + why + '。'; }
+  }
+
+  function buildSetup() {
+    var box = $('pkBox');
+    box.className = 'aipk-card';
+    var opts = classNames().map(function (nm) { return '<option value="' + esc(nm) + '">' + esc(nm) + '（' + listOf(nm).length + ' 人）</option>'; }).join('');
+    box.innerHTML =
+      '<button class="aipk-x" id="aiPkClose" type="button" aria-label="关闭">✕</button>' +
+      '<div class="aipk-head"><span class="aipk-badge">🤖 AI 分身 PK · 语文 · 四年级上册</span><h2>输入学号，选择 AI 分身对手</h2><p>你本人上场答语文题；对手是所选学号的 AI 分身，按该同学平时语文表现模拟答题，会思考、会犹豫，也会偶尔答错。为了保护学生隐私，这里不显示任何姓名，请用学号选人。</p></div>' +
+      '<div class="aipk-row"><label for="aiPkClass">班级</label><select id="aiPkClass">' + opts + '</select><span class="aipk-st" style="font-size:.76rem;color:#7a869e">共 ' + Object.keys(CLASSES).reduce(function (n, k) { return n + listOf(k).length; }, 0) + ' 个 AI 分身档案</span></div>' +
+      '<div class="aipk-grid">' +
+        '<div class="aipk-panel"><h3>① 输入我的学号</h3><input id="aiPkMeNo" inputmode="numeric" autocomplete="off" placeholder="例如 1" aria-label="我的学号"><div class="aipk-rechint" id="aiPkRecHint" style="display:none"></div><div class="aipk-profile empty" id="aiPkMeCard">输入你的学号后显示</div><div class="aipk-status" id="aiPkStatus" style="display:none"></div></div>' +
+        '<div class="aipk-panel"><h3>② 输入对手的学号</h3><input id="aiPkRivalNo" inputmode="numeric" autocomplete="off" placeholder="同学学号 / 自己的学号" aria-label="对手学号"><div class="aipk-quick"><button type="button" id="aiPkRecommend" class="aipk-recbtn">✨ 给我推荐一个对手</button><button type="button" id="aiPkSelf">🪞 挑战自己的分身</button><button type="button" id="aiPkRandom">🎲 随机抽学号</button></div><div class="aipk-profile empty" id="aiPkRivalCard">输入对手学号，或点上面的快捷按钮</div></div>' +
+      '</div>' +
+      '<div class="pkb-setrow">' +
+        '<div class="pkb-setbox"><span class="pkb-setlabel">对战形式</span><div class="pkb-seg" id="pkMode" role="group" aria-label="对战形式"><button type="button" data-v="race" class="' + (sel.mode === 'race' ? 'on' : '') + '">⚡ 同题抢答<small>同一题，谁先答对谁攻击</small></button><button type="button" data-v="card" class="' + (sel.mode === 'card' ? 'on' : '') + '">🃏 个人题卡<small>米字格手写，各答各的题</small></button></div></div>' +
+        '<div class="pkb-setbox"><span class="pkb-setlabel">参赛人数</span><div class="pkb-seg" id="pkScale" role="group" aria-label="参赛人数"><button type="button" data-v="1v1" class="' + (sel.scale === '1v1' ? 'on' : '') + '">👤 1v1 个人赛<small>我和一位 AI 分身</small></button><button type="button" data-v="multi" class="' + (sel.scale === 'multi' ? 'on' : '') + '">👥 多人个人赛<small>我 + 2 位分身（分身各 60 血）</small></button></div></div>' +
+      '</div>' +
+      '<div class="aipk-note">🎮 规则：血条 100 · 答对出招攻击对手，<b>你答对扣分身 ' + HIT + ' 血，分身答对只扣你 ' + AI_HIT + ' 血</b>；答错或超时只是这题没抢到，不扣自己的血。同题抢答 ' + MAX_Q_RACE + ' 题（每题 ' + Math.round(Q_MS / 1000) + ' 秒），个人题卡 ' + MAX_Q_CARD + ' 题 · 分身已放慢速度、降低正确率。每一下攻击都会亮出剑 / 法杖唤雷 / 箭 / 枪特效与音效。对局只用于练手挑战，不影响星星和复习本。</div>' +
+      '<button class="aipk-start" id="aiPkStart" type="button" disabled>⚔️ 开始分身 PK</button>';
+
+    selClass = $('aiPkClass'); inMe = $('aiPkMeNo'); inRival = $('aiPkRivalNo'); meCard = $('aiPkMeCard'); rivalCard = $('aiPkRivalCard'); startBtn = $('aiPkStart'); recHint = $('aiPkRecHint');
+    if (classNames().indexOf(sel.cls) < 0 && classNames().length) sel.cls = classNames()[0];
+    selClass.value = sel.cls;
+    inMe.value = sel.meNo || ''; inRival.value = sel.rivalNo || '';
+    selClass.addEventListener('change', function () { sel.cls = selClass.value; sel.meNo = ''; sel.rivalNo = ''; inMe.value = ''; inRival.value = ''; if (recHint) recHint.style.display = 'none'; paintMe(); paintRival(); });
+    inMe.addEventListener('input', paintMe); inRival.addEventListener('input', paintRival);
+    $('aiPkClose').addEventListener('click', closePk);
+    $('aiPkSelf').addEventListener('click', function () { var raw = inMe.value.trim(); if (!raw) { inMe.focus(); return; } inRival.value = raw; paintRival(); });
+    $('aiPkRandom').addEventListener('click', function () { var arr = listOf(selClass.value); if (!arr.length) return; var meN = meStu ? meStu.n : ''; var pool = arr.filter(function (s) { return s.n !== meN; }); if (!pool.length) pool = arr; inRival.value = pick(pool).n; paintRival(); });
+    $('aiPkRecommend').addEventListener('click', onRecommendClick);
+    $$('#pkMode [data-v]').forEach(function (b) { b.addEventListener('click', function () { sel.mode = b.dataset.v; $$('#pkMode [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }); });
+    $$('#pkScale [data-v]').forEach(function (b) { b.addEventListener('click', function () { sel.scale = b.dataset.v; $$('#pkScale [data-v]').forEach(function (x) { x.classList.toggle('on', x === b); }); }); });
+    startBtn.addEventListener('click', function () { if (!meStu || !rivalStu) return; startBattle(); });
+  }
   function showSel() {
-    var arr = listOf(sel.cls);
-    if (!sel.meNo && arr.length) { /* keep */ }
-    var me = arr.find(function (s) { return s.n === sel.meNo; });
-    var rival = arr.find(function (s) { return s.n === sel.rivalNo; });
-    function card(s) { if (!s) return '<span style="color:#9b8b70">未选择</span>'; var db = loadDb(), r = db.students[keyOf(sel.cls, s)] || recOf(sel.cls, s).rec; return '<b>' + esc(s.m) + '</b> <small>' + esc(s.t) + ' · 档案正确率 ' + Math.round(s.p * 100) + '% · PK 实战约 ' + Math.round(aiAccOf(s) * 100) + '%（已降难度）· 当前积分 ' + Math.round(r.rating) + ' · ' + r.played + ' 战 ' + r.wins + ' 胜</small>'; }
-    var h = '<h3>🤖 AI 分身 PK · 四年级上册</h3><div class="pk-row"><span>班级</span><select id="pkCls">' + Object.keys(CLASSES).map(function (c) { return '<option' + (c === sel.cls ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select><span class="pk-prog">成绩来源：作业过关墙语文场次</span></div>' +
-      '<div class="pk-row"><span>我是</span><span class="pk-prog">点名字选择（' + arr.length + ' 人）</span></div><div class="pk-grid" id="pkMeGrid">' + arr.map(function (s) { return '<button type="button" class="pk-stu' + (s.n === sel.meNo ? ' on' : '') + '" data-me="' + s.n + '">' + esc(s.m) + '</button>'; }).join('') + '</div>' +
-      '<div class="pk-card">我的档案：' + card(me) + '</div>' +
-      '<div class="pk-row"><span>对手</span><button type="button" class="pk-btn" id="pkRec">✨ 给我推荐一个对手</button><button type="button" class="pk-btn" id="pkSelf">🪞 挑战自己</button><button type="button" class="pk-btn" id="pkRand">🎲 随机同学</button></div>' +
-      '<div class="pk-card">对手档案：' + card(rival) + (sel.scale === 'multi' ? '<div class="pk-prog" style="margin-top:4px">多人个人赛：我会再自动配 1 位不同的同学一起同场血战（共 3 人）</div>' : '') + '</div>' +
-      '<div class="pk-row"><span>形式</span><select id="pkMode"><option value="race"' + (sel.mode === 'race' ? ' selected' : '') + '>⚡ 同题抢答（同一题，谁先答对谁攻击）</option><option value="card"' + (sel.mode === 'card' ? ' selected' : '') + '>🃏 个人题卡（米字格书写，各自独立题流；分身已减速）</option></select></div>' +
-      '<div class="pk-row"><span>人数</span><select id="pkScale"><option value="1v1"' + (sel.scale === '1v1' ? ' selected' : '') + '>1v1 个人赛</option><option value="multi"' + (sel.scale === 'multi' ? ' selected' : '') + '>多人个人赛（我 + 2 位分身，分身各 60 血）</option></select></div>' +
-      '<div class="pk-row"><button type="button" class="pk-btn pri" id="pkStart">开始 PK</button><button type="button" class="pk-btn" id="pkClose">关闭</button><span class="pk-prog">血量 ' + HP0 + ' · 你答对扣分身 ' + HIT + ' 血，分身答对只扣你 ' + AI_HIT + ' 血 · 同题抢答 ' + MAX_Q_RACE + ' 题（每题 ' + Math.round(Q_MS / 1000) + ' 秒）/ 个人题卡 ' + MAX_Q_CARD + ' 题 · 分身已放慢速度、降低正确率</span></div>';
-    show(h);
-    document.getElementById('pkCls').onchange = function (e) { sel.cls = e.target.value; sel.meNo = null; sel.rivalNo = null; showSel(); };
-    $$('#pkMeGrid [data-me]').forEach(function (b) { b.onclick = function () { sel.meNo = b.dataset.me; if (sel.rivalNo === sel.meNo) sel.rivalNo = null; showSel(); }; });
-    document.getElementById('pkClose').onclick = closePk;
-    document.getElementById('pkRec').onclick = function () { if (!requireMe()) return; var r = recommend(); if (r) { sel.rivalNo = r.n; showSel(); } };
-    document.getElementById('pkSelf').onclick = function () { if (!requireMe()) return; sel.rivalNo = sel.meNo; showSel(); };
-    document.getElementById('pkRand').onclick = function () { if (!requireMe()) return; var others = listOf(sel.cls).filter(function (s) { return s.n !== sel.meNo && s.n !== sel.rivalNo; }); var r = pick(others), db = loadDb(); var best = null, cnt = {}; recOf(sel.cls, me()).rec.history.forEach(function (h) { if (h.opp) cnt[h.opp] = (cnt[h.opp] || 0) + 1; }); var cands = listOf(sel.cls).filter(function (s) { return s.n !== sel.meNo; }).sort(function (a, b) { return (cnt[keyOf(sel.cls, a)] || 0) - (cnt[keyOf(sel.cls, b)] || 0); }); var pool = cands.slice(0, Math.max(3, Math.ceil(cands.length / 3))); sel.rivalNo = pick(pool).n; showSel(); };
-    document.getElementById('pkMode').onchange = function (e) { sel.mode = e.target.value; };
-    document.getElementById('pkScale').onchange = function (e) { sel.scale = e.target.value; showSel(); };
-    document.getElementById('pkStart').onclick = function () { if (!requireMe()) return; if (!sel.rivalNo) { toast('先选一位对手，或点「给我推荐一个对手」'); return; } startBattle(); };
+    ensureLayer();
+    hideResult();
+    var box = $('pkBox');
+    buildSetup();
+    paintMe(); paintRival();
+    layerEl.classList.add('on');
+    setTimeout(function () { try { inMe.focus(); } catch (e) {} }, 60);
   }
-  function requireMe() { if (!sel.meNo) { toast('先在上面点自己的名字'); return false; } return true; }
-  function me() { return listOf(sel.cls).find(function (s) { return s.n === sel.meNo; }); }
-  function recommend() {
-    var arr = listOf(sel.cls), m = me(), db = loadDb(), g = recOf(sel.cls, m), rec = g.rec;
-    var cnt = {}; (rec.history || []).forEach(function (h) { if (h.opp) cnt[h.opp] = (cnt[h.opp] || 0) + 1; });
-    var cands = arr.filter(function (s) { return s.n !== sel.meNo; }).map(function (s) { return { s: s, r: effOf(db, sel.cls, s), played: cnt[keyOf(sel.cls, s)] || 0 }; });
-    if (!cands.length) return null;
-    var myR = rec.rating, near = cands.slice().sort(function (a, b) { return (Math.abs(a.r - myR) - Math.abs(b.r - myR)) || (a.played - b.played); });
-    return near[0].s;
+  function openHome() {
+    sel.meNo = ''; sel.rivalNo = '';
+    syncPkMute();
+    if (window.PKFX && PKFX.setQuality) PKFX.setQuality(effMotion() >= 2 ? 'full' : 'off');
+    showSel();
+  }
+  function closePk() {
+    if (st) {
+      clearTimers();
+      if (st.resultTimer) { clearTimeout(st.resultTimer); st.resultTimer = null; }
+    }
+    st = null; aiCurBattle = null;
+    if (layerEl) layerEl.classList.remove('on');
+    hideResult();
+  }
+  function hideResult() { var rl = $('aiPkResultLayer'); if (rl) { rl.classList.remove('on'); } }
+
+  /* ============================================================
+     音效开关 & 提示音（PKFX 自带的动作音效由它的 SFX 播放）
+     ============================================================ */
+  var pkCtx = null;
+  function pkAudioOn() {
+    try { if (typeof state !== 'undefined' && state && state.sound === false) return false; } catch (e) {}
+    try { return localStorage.getItem(PK_SND_KEY) !== '0'; } catch (e) { return true; }
+  }
+  function pkBeep(f, d, type, vol) {
+    if (!pkAudioOn()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      pkCtx = pkCtx || new AC(); if (pkCtx.state === 'suspended') { try { pkCtx.resume(); } catch (e) {} }
+      var t = pkCtx.currentTime, o = pkCtx.createOscillator(), g = pkCtx.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.01, vol || 0.2), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + (d || 0.12));
+      o.connect(g); g.connect(pkCtx.destination); o.start(t); o.stop(t + (d || 0.12) + 0.04);
+    } catch (e) {}
+  }
+  function syncPkMute() { if (window.PKFX && PKFX.mute) PKFX.mute(!pkAudioOn()); }
+  function paintSndBtn() { var b = $('pkbSndBtn'); if (!b) return; var on = pkAudioOn(); b.textContent = on ? '🔊' : '🔇'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.title = on ? 'PK 音效：开（点击静音）' : 'PK 音效：关（点击打开）'; }
+  function togglePkSound() {
+    var on = pkAudioOn();
+    try { localStorage.setItem(PK_SND_KEY, on ? '0' : '1'); } catch (e) {}
+    syncPkMute(); paintSndBtn();
+    if (pkAudioOn()) pkBeep(880, 0.08, 'sine', 0.15);
   }
 
-  /* ---------- 战斗 ---------- */
+  /* ============================================================
+     战斗
+     ============================================================ */
+  var st = null, aiCurBattle = null;
   function aiAcc(ai) { return aiAccOf(ai.stu); }
   function aiDelay(ai) {
     var d = Number(ai.stu.d) || 2.2;
     if (st && st.mode === 'card') {
-      /* 个人题卡要按笔顺手写：分身也按答案字数放慢到每张 6～20 秒，不再几秒抢一张 */
       var ans = ai.q && ai.q.ans ? String(ai.q.ans) : '';
       var cn = Array.from(ans).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).length || 1;
       var base = Math.min(19000, 4200 + cn * 2100);
@@ -156,24 +329,103 @@
     return Math.max(3200, Math.round(d * 1000 * 2.4 * (0.9 + Math.random() * 0.3)));
   }
   function aiPick(ai, q) { if (Math.random() < aiAcc(ai)) return q.ans; if (q.opts) { var w = q.opts.filter(function (o) { return o !== q.ans; }); return pick(w); } return '（答错）'; }
-  function startBattle() {
-    var m = me(), d = listOf(sel.cls);
-    var opps = [d.find(function (s) { return s.n === sel.rivalNo; })];
-    if (sel.scale === 'multi') { var ex = d.find(function (s) { return s.n !== sel.meNo && s.n !== sel.rivalNo; }); if (ex) opps.push(ex); }
-    st = { mode: sel.mode, cls: sel.cls, meStu: m, players: [], qNo: 0, q: null, answers: {}, wrongs: [], phase: 'answering', timer: null, aiTimers: [], startedAt: Date.now(), log: [] };
-    st.players.push({ id: 'me', name: m.m, isAI: false, hp: HP0, maxHp: HP0, right: 0, wrong: 0, stu: m, alive: true });
-    var aiMax = opps.length > 1 ? 60 : HP0;
-    opps.forEach(function (o, i) { st.players.push({ id: 'ai' + i, name: o.m + ' · 分身', isAI: true, hp: aiMax, maxHp: aiMax, right: 0, wrong: 0, stu: o, alive: true }); });
-    if (st.mode === 'race') nextRace(); else { st.myQueue = []; st.aiQ = {}; st.players.forEach(function (p) { if (p.isAI) { p.qi = 0; p.q = getQ('card'); scheduleAI(p, 0); } }); st.q = getQ('card'); st.answers = {}; renderCardBattle(); }
-  }
   function aliveOpps(p) { return st.players.filter(function (x) { return x !== p && x.alive; }); }
+  function clearTimers() {
+    if (!st) return;
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    (st.aiTimers || []).forEach(clearTimeout); st.aiTimers = [];
+  }
+
+  function hudHtml(p) {
+    var ai = p.isAI;
+    return '<div class="pkb-hpc pk-hpc' + (ai ? ' ai' : ' me') + '" id="pkHud-' + p.id + '" data-pid="' + p.id + '">' +
+      '<div class="pkb-hd"><span class="pkb-ava">' + (ai ? '🤖' : '🙋') + '</span><div class="pkb-hd-txt"><b>' + esc(p.name) + '</b><small>' + (ai ? 'AI 分身 · 已放慢' : '本人上场') + '</small></div></div>' +
+      '<div class="pkb-hp-line"><span class="pkb-hpnum">' + p.hp + '</span><div class="pkb-hpbar pkfx-bar"><i style="width:' + (p.hp / p.maxHp * 100) + '%"></i></div></div>' +
+      '<div class="pkb-hpmeta"></div><span class="pkb-deadtag">已淘汰</span></div>';
+  }
+  function paintHud() {
+    if (!st) return;
+    st.players.forEach(function (p) {
+      var el = p.hud; if (!el) return;
+      el.classList.toggle('dead', !p.alive);
+      var num = el.querySelector('.pkb-hpnum'); if (num) num.textContent = String(p.hp);
+      var fill = el.querySelector('.pkb-hpbar i'); if (fill && fill.style.width !== (p.hp / p.maxHp * 100) + '%') fill.style.width = (p.hp / p.maxHp * 100) + '%';
+      var meta = el.querySelector('.pkb-hpmeta');
+      if (meta) meta.innerHTML = '<span>❤️ ' + p.hp + ' / ' + p.maxHp + ' 血</span><span>' + (p.isAI ? ('答对 ' + p.right + ' · 实战 ' + Math.round(aiAcc(p) * 100) + '%') : ('答对 ' + p.right + ' · 答错 ' + p.wrong)) + '</span>';
+    });
+  }
+  function updateLog() { var el = $('pkbLog'); if (el && st) el.textContent = st.log.slice(-2).join(' · '); }
+
+  function buildBattleShell() {
+    var box = $('pkBox');
+    box.className = 'aipk-card pkb-arena';
+    box.innerHTML =
+      '<div class="pkb-top"><h3 class="pkb-title" id="pkbTitle"></h3><button type="button" class="pkb-tool" id="pkbSndBtn" aria-pressed="true" title="PK 音效">🔊</button><button type="button" class="pkb-tool" id="pkQuit">退出 PK</button></div>' +
+      '<div class="pkb-timer" id="pkTimer"><i id="pkTimerFill"></i></div>' +
+      '<div class="pkb-hprow" id="pkHudRow">' + st.players.map(hudHtml).join('') + '</div>' +
+      '<div id="pkQArea"></div>' +
+      '<div class="pkb-foot"><span class="pkb-log" id="pkbLog"></span></div>';
+    st.players.forEach(function (p) { p.hud = $('pkHud-' + p.id); p.bar = p.hud ? p.hud.querySelector('.pkb-hpbar') : null; });
+    $('pkQuit').onclick = exitBattle;
+    $('pkbSndBtn').onclick = togglePkSound;
+    paintSndBtn(); paintHud(); updateLog();
+  }
+
+  function startBattle() {
+    if (!meStu || !rivalStu) return;
+    hideResult();
+    var m = meStu, o = rivalStu, arr = listOf(sel.cls);
+    var opps = [o];
+    if (sel.scale === 'multi') {
+      var rest = arr.filter(function (s) { return s.n !== m.n && s.n !== o.n; });
+      if (rest.length) opps.push(pick(rest));
+    }
+    aiCurBattle = { cls: sel.cls, meStu: m, rivalStu: o, reported: false };
+    st = { mode: sel.mode, cls: sel.cls, meStu: m, players: [], qNo: 0, q: null, answers: {}, wrongs: [], timer: null, resultTimer: null, aiTimers: [], startedAt: Date.now(), log: [], over: false, _done: false, phase: 'answering', raceOver: false, scale: sel.scale };
+    st.players.push({ id: 'me', name: '我', isAI: false, hp: HP0, maxHp: HP0, right: 0, wrong: 0, stu: m, alive: true });
+    var aiMax = opps.length > 1 ? 60 : HP0;
+    opps.forEach(function (op, i) { st.players.push({ id: 'ai' + i, name: '学号 ' + op.n + ' · 分身', isAI: true, hp: aiMax, maxHp: aiMax, right: 0, wrong: 0, stu: op, alive: true }); });
+    syncPkMute();
+    if (window.PKFX) { if (PKFX.setNote) PKFX.setNote(pkBeep); if (PKFX.setQuality) PKFX.setQuality(effMotion() >= 2 ? 'full' : 'off'); }
+    buildBattleShell();
+    /* 开局血条充能 */
+    if (window.PKFX && PKFX.charge) st.players.forEach(function (p) { if (p.bar) PKFX.charge(p.bar, p.hp / p.maxHp * 100); });
+    if (st.mode === 'race') {
+      nextRace();
+    } else {
+      st.qNo = 0; st.q = getQ('card');
+      st.players.forEach(function (p) { if (p.isAI) { p.q = getQ('card'); scheduleAI(p); } });
+      renderCardQuestion();
+    }
+  }
+  function exitBattle() {
+    if (st && st.resultTimer) { clearTimeout(st.resultTimer); st.resultTimer = null; }
+    clearTimers(); st = null; aiCurBattle = null;
+    if (layerEl) layerEl.classList.remove('on');
+    hideResult();
+  }
+
+  function fxAttack(attacker, target, dmg) {
+    if (!window.PKFX) return;
+    try {
+      var fromEl = $('pkHud-' + attacker.id), toEl = $('pkHud-' + target.id);
+      if (fromEl && toEl) PKFX.strike(fromEl, toEl, undefined, dmg);
+      if (toEl) {
+        var bar = toEl.querySelector('.pkb-hpbar');
+        if (bar) PKFX.bar(bar);
+        if (!target.alive && PKFX.death) PKFX.death(toEl);
+      }
+    } catch (e) {}
+  }
   function attack(attacker, target, amount) {
     if (!target || !target.alive) { var ops = aliveOpps(attacker); target = ops[0]; }
-    if (!target) return;
+    if (!target) return null;
     var dmg = amount || HIT;
     target.hp = Math.max(0, target.hp - dmg);
     if (target.hp <= 0) target.alive = false;
-    st.log.push(attacker.name + ' 答对，攻击 ' + target.name + ' −' + dmg);
+    st.log.push(attacker.name + ' 答对，出招攻击 ' + target.name + ' −' + dmg);
+    fxAttack(attacker, target, dmg);
+    return target;
   }
   function aiAttackTarget(attacker) {
     var meP = st.players[0];
@@ -182,68 +434,154 @@
     if (others.length) return pick(others);
     return (meP && meP.alive) ? meP : null;
   }
-  function clearTimers() { if (st.timer) { clearTimeout(st.timer); st.timer = null; } (st.aiTimers || []).forEach(clearTimeout); st.aiTimers = []; }
+
+  /* --- 倒计时 / 进度条 --- */
+  function setRaceTimer(run) {
+    var timer = $('pkTimer'), fill = $('pkTimerFill'); if (!timer || !fill) return;
+    timer.classList.remove('run', 'warn');
+    fill.style.animation = 'none'; void fill.offsetWidth; fill.style.animation = '';
+    if (run) { fill.style.animationDuration = Q_MS + 'ms'; timer.classList.add('run'); }
+  }
+  function setCardProgress() {
+    var timer = $('pkTimer'), fill = $('pkTimerFill'); if (!timer || !fill) return;
+    timer.classList.remove('run', 'warn');
+    fill.style.animation = 'none'; fill.style.animationDuration = '';
+    var pct = st ? Math.max(0, 1 - st.qNo / qLimit('card')) : 1;
+    fill.style.transform = 'scaleX(' + pct.toFixed(3) + ')';
+  }
 
   /* --- 同题抢答 --- */
+  function allAIsDone() { return st.players.every(function (p) { return !p.isAI || st.answers[p.id] !== undefined || !p.alive; }); }
   function nextRace() {
     clearTimers();
     if (checkEnd()) return;
     if (st.qNo >= qLimit('race')) { finish(); return; }
-    st.qNo++; st.q = getQ(); st.answers = {}; st.phase = 'answering'; st.raceOver = false;
+    st.qNo++; st.q = getQ(); st.answers = {}; st.phase = 'answering'; st.raceOver = false; st.timerStarted = false;
     renderRace();
     st.aiTimers = st.players.filter(function (p) { return p.isAI && p.alive; }).map(function (p) {
-      return setTimeout(function () { if (!st || st.phase !== 'answering' || st.raceOver) return; var q = st.q; var ans = aiPick(p, q); st.answers[p.id] = ans; if (ans === q.ans) { p.right++; st.raceOver = true; clearTimers(); attack(p, st.players[0], AI_HIT); st.log.push('⚡ ' + p.name + ' 抢先答对！'); renderRace(true); st.timer = setTimeout(nextRace, 1300); } else { p.wrong++; renderRace(); if (allAIsDone()) { st.phase = 'done'; st.timer = setTimeout(nextRace, 1000); } } }, aiDelay(p));
+      return setTimeout(function () {
+        if (!st || st.phase !== 'answering' || st.raceOver) return;
+        var q = st.q, ans = aiPick(p, q); st.answers[p.id] = ans;
+        if (ans === q.ans) {
+          p.right++; st.raceOver = true; clearTimers();
+          attack(p, st.players[0], AI_HIT);
+          st.log.push('⚡ ' + p.name + ' 抢先答对！');
+          paintHud(); updateLog(); renderRace(true);
+          st.timer = setTimeout(nextRace, 1300);
+        } else {
+          p.wrong++; paintHud();
+          if (allAIsDone() && st.answers.me !== undefined) {
+            st.phase = 'done'; clearTimers(); renderRace(true);
+            st.timer = setTimeout(nextRace, 1100);
+          }
+        }
+      }, aiDelay(p));
     });
-    st.timer = setTimeout(function () { if (!st || st.phase !== 'answering') return; st.phase = 'done'; clearTimers(); renderRace(true); st.timer = setTimeout(nextRace, 1300); }, Q_MS);
+    st.timer = setTimeout(function () {
+      if (!st || st.phase !== 'answering' || st.raceOver) return;
+      st.phase = 'done'; clearTimers();
+      if (st.answers.me === undefined) st.log.push('⏰ 这题超时了');
+      paintHud(); updateLog(); renderRace(true);
+      st.timer = setTimeout(nextRace, 1300);
+    }, Q_MS);
   }
-  function allAIsDone() { return st.players.every(function (p) { return !p.isAI || st.answers[p.id] !== undefined || !p.alive; }); }
   function raceAnswer(opt) {
     if (!st || st.phase !== 'answering' || st.answers.me !== undefined) return;
     var q = st.q, m = st.players[0]; st.answers.me = opt;
-    if (opt === q.ans) { m.right++; st.raceOver = true; clearTimers(); attack(m, aliveOpps(m)[0]); renderRace(true); st.timer = setTimeout(nextRace, 1300); }
-    else { m.wrong++; st.wrongs.push({ q: q, chosen: opt }); renderRace(); if (allAIsDone()) { st.phase = 'done'; clearTimers(); st.timer = setTimeout(nextRace, 1000); } }
+    if (opt === q.ans) {
+      m.right++; st.raceOver = true; clearTimers();
+      var tgt = aliveOpps(m)[0];
+      attack(m, tgt, HIT);
+      st.log.push('✅ 我抢先答对！');
+      paintHud(); updateLog(); renderRace(true);
+      st.timer = setTimeout(nextRace, 1300);
+    } else {
+      m.wrong++; st.wrongs.push({ q: q, chosen: opt }); paintHud();
+      if (allAIsDone()) {
+        st.phase = 'done'; clearTimers(); renderRace(true);
+        st.timer = setTimeout(nextRace, 1100);
+      } else renderRace();
+    }
   }
   function renderRace(reveal) {
-    var q = st.q, ended = reveal || st.phase === 'done';
-    var hp = st.players.map(function (p) { var mx = p.maxHp || HP0; return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '实战答对率 ' + Math.round(aiAcc(p) * 100) + '% · 已放慢' : '我') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / mx * 100) + '%"></i></div><small>' + p.hp + ' / ' + mx + ' 血</small></div>'; }).join('');
-    var opts = q.opts.map(function (o) { var cls = 'pk-opt'; if (ended) { if (o === q.ans) cls += ' right'; else if (o === st.answers.me) cls += ' wrong'; } return '<button type="button" class="' + cls + '" data-pkopt="' + esc(o) + '"' + (ended || st.answers.me !== undefined ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('');
+    if (!st) return;
+    var q = st.q, ended = !!(reveal || st.phase === 'done' || st.raceOver);
+    var title = $('pkbTitle'); if (title) title.textContent = '⚡ 同题抢答 · 第 ' + st.qNo + ' / ' + qLimit('race') + ' 题';
+    if (!ended && !st.timerStarted) { st.timerStarted = true; setRaceTimer(true); }
+    if (ended) setRaceTimer(false);
+    var opts = q.opts.map(function (o) {
+      var cls = 'pk-opt';
+      if (ended) { if (o === q.ans) cls += ' right'; else if (o === st.answers.me) cls += ' wrong'; }
+      else if (st.answers.me !== undefined && o === st.answers.me) cls += ' wrong';
+      var dis = ended || st.answers.me !== undefined;
+      return '<button type="button" class="' + cls + '" data-pkopt="' + esc(o) + '"' + (dis ? ' disabled' : '') + '>' + esc(o) + '</button>';
+    }).join('');
     var msg = '';
-    if (st.answers.me !== undefined && st.answers.me !== q.ans && !st.raceOver) msg = (allAIsDone() || ended) ? '这题没抢到，正确答案：' + esc(q.ans) : '答错了，看看对手能不能抢到…';
-    if (st.raceOver) { var winner = st.players.find(function (p) { return st.answers[p.id] === q.ans; }); msg = (winner && winner.isAI ? winner.name + ' 抢先答对了！' : '✅ 你抢先答对了，攻击成功！') + ' 正确答案：' + esc(q.ans) + '。' + esc(q.tip || ''); }
-    if (ended && !st.raceOver) msg = '时间到，正确答案：' + esc(q.ans) + '。' + esc(q.tip || '');
-    show('<h3>⚡ 同题抢答 · 第 ' + st.qNo + ' / ' + qLimit('race') + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p><div class="pk-opts">' + opts + '</div>' + (msg ? '<div class="pk-mask"><b>' + msg + '</b></div>' : '') + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
-    document.getElementById('pkQuit').onclick = function () { clearTimers(); st = null; closePk(); };
-    if (!ended && st.answers.me === undefined) $$('#pkBox [data-pkopt]').forEach(function (b) { b.onclick = function () { raceAnswer(b.dataset.pkopt); }; });
+    if (st.raceOver) {
+      var winner = st.players.find(function (p) { return st.answers[p.id] === q.ans; });
+      msg = '<div class="pkb-msg ' + (winner && winner.isAI ? 'no' : 'ok') + '">' + (winner && winner.isAI ? '⚡ ' + esc(winner.name) + ' 抢先答对，出招攻击了我！' : '✅ 你抢先答对了，出招攻击成功！') + ' 正确答案：<b>' + esc(q.ans) + '</b><small>' + esc(q.tip || '') + '</small></div>';
+    } else if (st.answers.me !== undefined && st.answers.me !== q.ans) {
+      msg = '<div class="pkb-msg ' + (ended ? 'no' : 'info') + '">' + (ended ? '这题没抢到，' : '答错了，看看对手能不能抢到… ') + (ended ? '正确答案：<b>' + esc(q.ans) + '</b><small>' + esc(q.tip || '') + '</small>' : '') + '</div>';
+    } else if (ended) {
+      msg = '<div class="pkb-msg info">时间到，正确答案：<b>' + esc(q.ans) + '</b><small>' + esc(q.tip || '') + '</small></div>';
+    }
+    var area = $('pkQArea');
+    if (area) {
+      area.innerHTML = '<div class="pkb-qcard"><div class="pkb-qtop"><span class="pkb-cat">' + esc(q.cat) + '</span><span class="pkb-sub">' + esc(q.sub || '') + '</span></div><div class="pkb-q">' + q.q + '</div><div class="pkb-opts">' + opts + '</div>' + msg + '</div>';
+    }
+    paintHud(); updateLog();
+    if (!ended && st.answers.me === undefined && area) {
+      $$('#pkBox [data-pkopt]').forEach(function (b) { b.onclick = function () { raceAnswer(b.dataset.pkopt); }; });
+    }
   }
 
   /* --- 个人题卡 --- */
-  function renderCardBattle() {
-    var q = st.q, m = st.players[0];
-    var hp = st.players.map(function (p) { var mx = p.maxHp || HP0; return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '答对 ' + p.right + ' 题 · 实战答对率 ' + Math.round(aiAcc(p) * 100) + '% · 已放慢' : '我 · 第 ' + (st.qNo + 1) + ' 题') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / mx * 100) + '%"></i></div><small>' + p.hp + ' / ' + mx + ' 血</small></div>'; }).join('');
+  function renderCardQuestion() {
+    if (!st) return;
+    var q = st.q;
+    var title = $('pkbTitle'); if (title) title.textContent = '🃏 个人题卡 · 第 ' + (st.qNo + 1) + ' / ' + qLimit('card') + ' 题';
+    setCardProgress();
     var answerArea;
     if (q.type === 'write') {
-      answerArea = '<div id="pkGrid"></div><p class="pk-prog">书写型题卡：在米字格里按笔顺写出答案，写完点「检验」；答对攻击对手 ' + HIT + ' 点。写错 3 次会出示答案，照着笔顺描出来也算完成。分身也在慢慢写，不用急～</p>';
+      answerArea = '<div id="pkGrid"></div><p class="pkb-writehint">在米字格里按笔顺写出答案，写完点「检验」；答对出招攻击对手 ' + HIT + ' 血。写错 3 次会出示答案，照着笔顺描出来也算完成。分身也在慢慢写，不用急～</p>';
     } else {
-      answerArea = '<div class="pk-opts">' + q.opts.map(function (o) { return '<button type="button" class="pk-opt" data-cardopt="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+      answerArea = '<div class="pkb-opts">' + q.opts.map(function (o) { return '<button type="button" class="pk-opt" data-cardopt="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
     }
-    show('<h3>🃏 个人题卡 · 第 ' + (st.qNo + 1) + ' / ' + qLimit('card') + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p>' + answerArea + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
-    document.getElementById('pkQuit').onclick = function () { clearTimers(); st = null; closePk(); };
-    if (q.type === 'write') { if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok, text, info) { if (!st) return; cardAnswer(q.ans, !!(info && info.helped)); } }); }
-    else $$('#pkBox [data-cardopt]').forEach(function (b) { b.onclick = function () { cardAnswer(b.dataset.cardopt); }; });
+    var area = $('pkQArea');
+    if (!area) return;
+    area.innerHTML = '<div class="pkb-qcard"><div class="pkb-qtop"><span class="pkb-cat">' + esc(q.cat) + '</span><span class="pkb-sub">' + esc(q.sub || '') + '</span></div><div class="pkb-q">' + q.q + '</div>' + answerArea + '<div id="pkCardFb"></div></div>';
+    paintHud(); updateLog();
+    if (q.type === 'write') {
+      if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok, text, info) { if (!st || st.over) return; cardAnswer(q.ans, !!(info && info.helped)); } });
+    } else {
+      $$('#pkBox [data-cardopt]').forEach(function (b) { b.onclick = function () { cardAnswer(b.dataset.cardopt, false); }; });
+    }
   }
   function cardAnswer(opt, helped) {
     if (!st || st.over) return;
     var q = st.q, m = st.players[0];
     var isRight = (q.type === 'write') ? (norm(opt) === norm(q.ans)) : (opt === q.ans);
-    if (q.type === 'write') { } else $$('#pkBox [data-cardopt]').forEach(function (b) { b.disabled = true; if (b.dataset.cardopt === q.ans) b.classList.add('right'); else if (b.dataset.cardopt === opt) b.classList.add('wrong'); });
+    if (q.type !== 'write') $$('#pkBox [data-cardopt]').forEach(function (b) { b.disabled = true; if (b.dataset.cardopt === q.ans) b.classList.add('right'); else if (b.dataset.cardopt === opt) b.classList.add('wrong'); });
+    var grid = $('pkGrid'); if (grid) grid.style.pointerEvents = 'none';
     st.qNo++;
-    if (isRight) { m.right++; m.hitTarget = aliveOpps(m)[0]; attack(m, aliveOpps(m)[0]); sfx(true); if (helped) { st.log.push('📖 看了答案照着笔顺写出来了'); } } else { m.wrong++; st.wrongs.push({ q: q, chosen: opt }); sfx(false); }
+    var msg;
+    if (isRight) {
+      m.right++; var tgt = aliveOpps(m)[0]; attack(m, tgt, HIT);
+      if (helped) st.log.push('📖 看了答案照着笔顺写出来了');
+      try { if (typeof sfx === 'function') sfx(true); } catch (e) {}
+      msg = '<div class="pkb-msg ok">✅ ' + (helped ? '看了答案写出来了！' : '答对了！') + (tgt ? ' 出招攻击 ' + esc(tgt.name) + ' −' + HIT + ' 血' : '') + '</div>';
+    } else {
+      m.wrong++; st.wrongs.push({ q: q, chosen: opt });
+      try { if (typeof sfx === 'function') sfx(false); } catch (e) {}
+      msg = '<div class="pkb-msg no">❌ 写错了，正确答案：<b>' + esc(q.ans) + '</b><small>' + esc(q.tip || '') + '</small></div>';
+    }
+    paintHud(); updateLog();
+    var fb = $('pkCardFb'); if (fb) fb.innerHTML = msg;
     if (checkEnd()) return;
-    if (st.qNo >= qLimit('card')) { st.over = true; clearTimers(); setTimeout(finish, 700); return; }
-    setTimeout(function () { if (!st || st.over) return; st.q = getQ('card'); renderCardBattle(); }, 750);
+    if (st.qNo >= qLimit('card')) { st.over = true; clearTimers(); st.timer = setTimeout(finish, 850); return; }
+    st.timer = setTimeout(function () { if (!st || st.over) return; st.q = getQ('card'); renderCardQuestion(); }, 1150);
   }
   function scheduleAI(p) {
-    // each AI has its own question card stream; independent timer
     if (!st || st.over) return;
     (function loopAi() {
       if (!st || st.over || !p.alive) return;
@@ -251,10 +589,10 @@
       var tid = setTimeout(function () {
         if (!st || st.over || !p.alive) return;
         p.q = p.q || getQ('card'); var q = p.q, ans = aiPick(p, q);
-        if (ans === q.ans) { p.right++; attack(p, aiAttackTarget(p), AI_HIT); }
+        if (ans === q.ans) { p.right++; var tgt = aiAttackTarget(p); attack(p, tgt, AI_HIT); }
         else p.wrong++;
         p.q = getQ('card');
-        if (st && st.mode === 'card') { renderCardBattle(); if (checkEnd()) return; }
+        if (st && !st.over) { paintHud(); updateLog(); if (checkEnd()) return; }
         loopAi();
       }, wait);
       st.aiTimers.push(tid);
@@ -266,29 +604,90 @@
     if (!m.alive || ais.every(function (a) { return !a.alive; })) { st.over = true; clearTimers(); finish(); return true; }
     return false;
   }
+
+  /* ============================================================
+     战后评级（与英语 / 数学 AI 分身 PK 同一套算法）
+     ============================================================ */
+  function finishBattle(win, info) {
+    var cur = aiCurBattle, cls = cur.cls, me = cur.meStu, opp = cur.rivalStu;
+    var g = getRec(cls, me), rec = g.rec, db = g.db;
+    var oppEff = getOppEff(db, cls, opp), beforeR = rec.rating, beforeL = rec.level;
+    var exp = 1 / (1 + Math.pow(10, (oppEff.rating - beforeR) / 30));
+    var K = 18, delta = win ? K * (1 - exp) : -K * exp;
+    rec.rating = Math.max(20, Math.min(100, Math.round((beforeR + delta) * 10) / 10));
+    rec.played = (rec.played || 0) + 1; if (win) rec.wins = (rec.wins || 0) + 1; else rec.losses = (rec.losses || 0) + 1;
+    rec.recent = rec.recent || []; rec.recent.push({ win: !!win, oppLevel: oppEff.level, ts: Date.now() }); if (rec.recent.length > 6) rec.recent = rec.recent.slice(-6);
+    var lvNote = '', newL = beforeL, last2 = rec.recent.slice(-2), last3 = rec.recent.slice(-3);
+    if (last2.length === 2 && last2.every(function (r) { return !r.win && r.oppLevel >= beforeL; }) && beforeL > 1) { newL = beforeL - 1; lvNote = '连续输给同级 / 更高级对手，匹配等级已下调'; }
+    else if (last3.length === 3 && last3.every(function (r) { return r.win && r.oppLevel >= beforeL; }) && beforeL < 5) { newL = beforeL + 1; lvNote = '连续战胜同级 / 更高级对手，匹配等级已上调'; }
+    rec.level = newL;
+    var gradeScore = win ? 78 : 52;
+    if (info && typeof info.myHpFrac === 'number') gradeScore += Math.round(Math.max(0, Math.min(1, info.myHpFrac)) * (win ? 12 : 8));
+    if (win && oppEff.rating > beforeR) gradeScore += 5;
+    if (!win && beforeR - oppEff.rating >= 5) gradeScore -= 5;
+    gradeScore = Math.max(0, Math.min(100, gradeScore));
+    var gt = tierOf(gradeScore);
+    rec.history = rec.history || [];
+    rec.history.push({ ts: Date.now(), tool: AI_TOOL, cls: cls, meNo: me.n, oppClass: cls, oppNo: opp.n, oppKey: stuKey(cls, opp), oppLevel: oppEff.level, oppRating: Math.round(oppEff.rating * 10) / 10, win: !!win, before: beforeR, after: rec.rating, levelBefore: beforeL, levelAfter: newL, grade: gt.id, gradeScore: gradeScore });
+    if (rec.history.length > 80) rec.history = rec.history.slice(-80);
+    saveAiDb(db);
+    return { win: !!win, grade: { id: gt.id, name: gt.name, icon: gt.icon, score: gradeScore }, beforeR: beforeR, afterR: rec.rating, beforeL: beforeL, afterL: newL, delta: rec.rating - beforeR, opp: { no: opp.n, rating: oppEff.rating, level: oppEff.level }, lvNote: lvNote };
+  }
   function finish() {
-    if (!st || st._done) return; st._done = true; clearTimers();
+    if (!st || st._done) return;
+    st._done = true; st.over = true; clearTimers();
     var m = st.players[0], ais = st.players.slice(1);
-    var bestAI = ais.slice().sort(function (a, b) { return b.hp - a.hp; })[0] || { hp: 0, name: '' };
-    var win = m.alive && ais.every(function (a) { return !a.alive || a.hp < m.hp; }) && !(ais.some(function (a) { return a.hp > m.hp; }));
-    // winner: highest hp among alive; tie favors me if still alive? decide by hp then right
     var all = st.players.slice().sort(function (a, b) { return (b.hp - a.hp) || (b.right - a.right); });
-    win = all[0].id === 'me';
-    var total = m.right + m.wrong, acc = total ? m.right / total : 0;
-    var base = win ? 86 : 56; var score = Math.round(base + acc * 10 + (m.hp / HP0) * 4 - (total >= 8 ? Math.min(0, (total - 8) * 2) : 0));
-    score = Math.max(0, Math.min(100, score));
-    var tier = tierOf(score);
-    var g = recOf(st.cls, st.meStu), rec = g.rec, db = g.db;
-    var delta = win ? 8 : -8; var oldR = rec.rating; rec.rating = Math.max(0, Math.min(100, Math.round((oldR + delta) * 10) / 10)); rec.played++; if (win) rec.wins++; else rec.losses++;
-    rec.history = rec.history || []; rec.history.unshift({ d: Date.now(), opp: st.players[1] ? keyOf(st.cls, st.players[1].stu) : '', win: win, score: score }); rec.history = rec.history.slice(0, 60); db.students[g.key] = rec; saveDb(db);
-    var detail = st.players.map(function (p) { return '<div>' + (p.isAI ? '🤖 ' : '🙋 ') + esc(p.name) + '：HP ' + p.hp + ' · 答对 ' + p.right + ' 题' + (p === m ? ' · 答错 ' + p.wrong + ' 题' : '') + '</div>'; }).join('');
-    var wrongHtml = st.wrongs.length ? st.wrongs.slice(0, 8).map(function (w) { return '<div class="pk-wrongitem"><b>[' + esc(w.q.cat) + ']</b> ' + w.q.q + '<br>你选了：<b style="color:#d9534f">' + esc(w.chosen) + '</b>　正确：<b style="color:#2f9e6f">' + esc(w.q.ans) + '</b><br><small>' + esc(w.q.tip || '') + '</small></div>'; }).join('') : '<div class="pk-prog">本场没有答错的题，太棒了！</div>';
-    show('<h3>' + (win ? '🏆 胜利！' : '💪 这局输了，再来一局') + ' · 战后评级</h3><div class="pk-card" style="text-align:center"><div style="font-size:2.2em">' + tier.icon + ' ' + tier.id + '</div><div class="pk-q">本场得分 ' + score + '</div><div class="pk-prog">积分 ' + Math.round(oldR) + ' → <b>' + Math.round(rec.rating) + '</b>（' + (delta > 0 ? '+' : '') + delta + '）· 累计 ' + rec.played + ' 战 ' + rec.wins + ' 胜 · 战绩独立保存，不影响星星和复习本</div></div>' +
-      '<div class="pk-card"><b>本场战况</b>' + detail + '</div><div class="pk-card"><b>本场错题解析</b>' + wrongHtml + '</div><div class="pk-row"><button type="button" class="pk-btn pri" id="pkAgain">再打一局</button><button type="button" class="pk-btn" id="pkBackSel">换对手 / 换形式</button><button type="button" class="pk-btn" id="pkClose2">关闭</button></div>');
-    document.getElementById('pkAgain').onclick = function () { startBattle(); };
-    document.getElementById('pkBackSel').onclick = function () { st = null; showSel(); };
-    document.getElementById('pkClose2').onclick = function () { st = null; closePk(); };
+    var win = all[0].id === 'me';
+    var res = finishBattle(win, { win: win, myHpFrac: Math.max(0, Math.min(1, m.hp / m.maxHp)), oppHpFrac: ais[0] ? Math.max(0, ais[0].hp / ais[0].maxHp) : 0 });
+    var detail = st.players.map(function (p) { return '<div class="' + (p.isAI ? 'pkb-res-ai' : 'pkb-res-me') + '">' + (p.isAI ? '🤖 ' : '🙋 ') + esc(p.name) + '：HP ' + p.hp + ' / ' + p.maxHp + ' · 答对 ' + p.right + ' 题' + (p.isAI ? '' : ' · 答错 ' + p.wrong + ' 题') + '</div>'; }).join('');
+    var wrongHtml = st.wrongs.length ? st.wrongs.slice(0, 8).map(function (w) { return '<div class="pk-wrongitem"><b>[' + esc(w.q.cat) + ']</b> ' + w.q.q + '<br>你写了：<b style="color:#d9534f">' + esc(w.chosen) + '</b>　正确：<b style="color:#2f9e6f">' + esc(w.q.ans) + '</b><small>' + esc(w.q.tip || '') + '</small></div>'; }).join('') : '<div class="pk-prog" style="color:#7a869e">本场没有答错的题，太棒了！</div>';
+    var data = { win: win, res: res, detail: detail, wrongHtml: wrongHtml };
+    st.resultTimer = setTimeout(function () { showResultCard(data); }, 950);
+  }
+  function showResultCard(data) {
+    var rl = $('aiPkResultLayer'); if (!rl) return;
+    var res = data.res, bt = tierByLv(res.beforeL), at = tierByLv(res.afterL), ot = tierByLv(res.opp.level);
+    var sameLv = res.opp.level === res.beforeL, sign = res.delta >= 0 ? '+' : '';
+    rl.innerHTML = '<div class="aipk-res-card"><div class="aipk-res-top">🤖 AI 分身 PK · 语文 · 战后评级</div>' +
+      '<div class="aipk-res-grade">' + res.grade.icon + ' ' + res.grade.id + '<small>' + res.grade.name + ' · 本场 ' + res.grade.score + ' 分</small></div>' +
+      '<div class="aipk-res-line ' + (res.win ? 'win' : 'lose') + '">' + (res.win ? '🎉 你赢了！' : '💪 分身赢了，别灰心') + '</div>' +
+      '<div class="aipk-res-opp">对手：🤖 学号 ' + esc(res.opp.no) + ' · 分身（' + ot.icon + ' ' + ot.name + ' · 指数 ' + Number(res.opp.rating).toFixed(1) + (sameLv ? ' · 同级' : '') + '）</div>' +
+      '<div class="aipk-res-rating">我的匹配等级：<b>' + bt.icon + ' ' + bt.name + '</b>（积分 ' + Number(res.beforeR).toFixed(1) + '）→ <b>' + at.icon + ' ' + at.name + '</b>（积分 ' + Number(res.afterR).toFixed(1) + '，' + sign + Number(res.delta).toFixed(1) + '）</div>' +
+      '<div class="aipk-res-note">' + (res.lvNote ? ('⚠️ ' + res.lvNote + '，接下来会优先匹配 <b>' + at.icon + ' ' + at.name + '</b> 的对手。') : (res.win ? '打得不错！下次会继续给你推荐当前等级里稍高一点的对手。' : '下次会按你现在的等级和战绩继续配对手。')) + '</div>' +
+      '<div class="pkb-res-stats"><b>本场战况</b>' + data.detail + '</div>' +
+      '<div class="pkb-res-wrong"><b>本场错题解析</b>' + data.wrongHtml + '</div>' +
+      '<div class="aipk-res-actions"><button type="button" id="aiPkResClose">关闭</button><button type="button" id="aiPkBackSel">🔄 换对手 / 换形式</button><button type="button" class="primary" id="aiPkAgain">⚔️ 再打一局</button></div></div>';
+    rl.classList.add('on');
+    $('aiPkResClose').onclick = function () { hideResult(); st = null; aiCurBattle = null; closePk(); };
+    $('aiPkBackSel').onclick = function () { hideResult(); st = null; aiCurBattle = null; showSel(); };
+    $('aiPkAgain').onclick = function () { hideResult(); st = null; aiCurBattle = null; startBattle(); };
   }
 
-  document.addEventListener('DOMContentLoaded', function () { injectEntry(); });
+  /* ============================================================
+     入口 & 初始化
+     ============================================================ */
+  function injectEntry() {
+    var cards = document.querySelector('#view-home .cards');
+    if (cards && !document.getElementById('cardPk')) {
+      var b = document.createElement('button'); b.className = 'card'; b.id = 'cardPk'; b.type = 'button';
+      b.style.cssText = 'border-color:#c4b5fd;background:linear-gradient(135deg,#f5f3ff,#eef2ff)';
+      b.innerHTML = '<span class="card-ico">🤖</span><span class="card-txt"><span class="card-nm">AI 分身 PK</span><span class="card-ds">输入学号选对手（不显示姓名）· 血量对战 · 同题抢答 / 个人题卡 · 1v1 / 多人个人赛 · 剑 / 法杖唤雷 / 箭 / 枪特效音效</span></span><span class="card-go">挑战 →</span>';
+      b.addEventListener('click', openHome); cards.appendChild(b);
+    }
+    ensureLayer();
+  }
+  function initPk() {
+    injectEntry();
+    if (window.PKFX && PKFX.setNote) PKFX.setNote(pkBeep);
+    syncPkMute();
+  }
+
+  window.ywPk = {
+    open: openHome, close: closePk, getSel: function () { return sel; }, getState: function () { return st; },
+    getMe: function () { return meStu; }, getRival: function () { return rivalStu; },
+    startBattle: startBattle, finish: finish, exit: exitBattle, recommend: recommendOpponent
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPk); else initPk();
 })();
