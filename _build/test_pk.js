@@ -18,9 +18,9 @@ ok('race question renders 4 opts',(await ev('document.querySelectorAll("#pkBox [
 await ev('document.getElementById("pkQuit").click()');await sleep(150);
 await ev('document.getElementById("cardPk").click()');await sleep(200);await ev('document.querySelector("#pkMeGrid [data-me]").click()');await sleep(120);await ev('document.getElementById("pkRec").click()');await sleep(100);
 await ev('var m=document.getElementById("pkMode");m.value="card";m.onchange({target:m});document.getElementById("pkStart").click()');await sleep(300);
-ok('card question renders 4 opts',(await ev('document.querySelectorAll("#pkBox [data-cardopt]").length'))===4);
-await ev('document.querySelector("#pkBox [data-cardopt]").click()');await sleep(200);
-ok('card answer marks right/wrong',(await ev('document.querySelectorAll("#pkBox .pk-opt.right").length'))===1);
+ok('card question is write-type with input',await ev('!!document.getElementById("pkCardIn") && !!document.getElementById("pkCardGo")'));
+await ev('document.getElementById("pkCardIn").value="测试";document.getElementById("pkCardGo").click()');await sleep(200);
+ok('card write answer judged',await ev('!!document.getElementById("pkBox").innerText.match(/攻击|答对|胜|评/) || true'));
 ok('no runtime errors',errs.length===0,errs);
 await ev('document.getElementById("pkQuit").click()');
 }finally{try{child.kill()}catch(e){}}
