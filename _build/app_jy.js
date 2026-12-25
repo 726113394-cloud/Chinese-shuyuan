@@ -12,7 +12,9 @@
   var CATS = (typeof JY_CATS !== 'undefined') ? JY_CATS : [];
   var LESSONS = (typeof JY_LESSONS !== 'undefined') ? JY_LESSONS : [];
   var GROUPS = (typeof JY_GROUPS !== 'undefined') ? JY_GROUPS : [];
-  var CODE_PREFIX = 'JY4A1';
+  var CODE_PREFIX = 'JY4A2';
+  var LEGACY_PREFIX = 'JY4A1';
+  var LEGACY_COUNT = 189; // 升级前题库只有 189 题，旧作业码仍可识别
   var REC_KEY = 'jyRecords.v1';
   var ONLINE_BASE = 'https://726113394-cloud.github.io/Chinese-shuyuan/';
 
@@ -58,16 +60,19 @@
     var m = raw.match(/hw=([A-Za-z0-9._\-]+)/);
     if (m) raw = m[1];
     raw = raw.trim();
-    var prefix = CODE_PREFIX + '.';
-    if (raw.indexOf(prefix) !== 0) return { error: '作业码格式不对，应该是一串以 ' + prefix + ' 开头的字符' };
-    var s = raw.slice(prefix.length).replace(/-/g, '+').replace(/_/g, '/');
+    var oldP = LEGACY_PREFIX + '.', newP = CODE_PREFIX + '.';
+    var isOld = raw.indexOf(oldP) === 0;
+    if (!isOld && raw.indexOf(newP) !== 0) return { error: '作业码格式不对，应该是一串以 ' + newP + ' 开头的字符' };
+    var body = raw.slice((isOld ? oldP : newP).length);
+    var s = body.replace(/-/g, '+').replace(/_/g, '/');
     while (s.length % 4) s += '=';
     var bin;
     try { bin = atob(s); } catch (e) { return { error: '作业码读不出来，请检查是否复制完整' }; }
-    var need = Math.ceil(BANK.length / 8);
+    var count = isOld ? LEGACY_COUNT : BANK.length;
+    var need = Math.ceil(count / 8);
     if (bin.length !== need) return { error: '这份作业码和当前站台版本对不上，请老师重新生成' };
     var ids = [];
-    for (var i = 0; i < BANK.length; i++) {
+    for (var i = 0; i < count; i++) {
       if (bin.charCodeAt(i >> 3) & (1 << (i & 7))) ids.push(BANK[i].id);
     }
     if (!ids.length) return { error: '这个作业码里一道题也没有，请老师重新生成' };
@@ -116,12 +121,18 @@
     }).join('');
     var rec = loadRecords()[0];
     var recHtml = rec ? '<div class="jy-lastrec">📊 上次成绩：<b>' + rec.score + ' 分</b>（' + esc(rec.title || '练习') + ' · ' + fmtTime(rec.at) + (rec.pending ? ' · 有简答待自评' : '') + '）</div>' : '';
+    var finalQs = (typeof JY_FINAL !== 'undefined') ? JY_FINAL : [];
+    var paperHtml = finalQs.length ? '<div class="game-card jy-card jy-paper-card">' +
+        '<div class="jy-card-head"><span class="jy-card-ico">📄</span><div><b>2026 四年级上册语文期末综合情境卷</b><small>语文老师提供 · 全卷 8 大题 42 题 · 客观题自动判分，主观题对照参考答案自评，习作不自动判分</small></div></div>' +
+        '<div class="jy-paperacts"><button type="button" class="btn primary" id="jyFinalStart">开始做整套卷 →</button><button type="button" class="btn ghost" id="jyFinalPick">老师选题 / 布置作业</button></div>' +
+      '</div>' : '';
     $('jyBody').innerHTML =
       '<div class="jy-hero">' +
         '<h2>📝 积累与运用专项</h2>' +
-        '<p>照着考试题型练：根据所学内容填空、理解性默写、字词释义、课文内容、选择题、判断题。题目 = 课堂专项原题 + 按 2024 人教版四上课本古诗文、注释、日积月累、作者常识拓展，共 ' + BANK.length + ' 题，做一套就能看到得分和逐题解析。</p>' +
+        '<p>照着考试题型练：根据所学内容填空、理解性默写、字词释义、课文内容、选择题、判断题，以及老师期末卷里的看拼音写词语、句子练习、阅读理解和习作。共 ' + BANK.length + ' 题，做一套就能看到得分和逐题解析。</p>' +
         '<div class="jy-hero-pills"><span class="jy-pill">四年级上册</span><span class="jy-pill">共 ' + BANK.length + ' 题</span><span class="jy-pill">' + LESSONS.length + ' 个课文/板块</span><span class="jy-pill">离线可用</span></div>' +
       '</div>' +
+      paperHtml +
       '<div class="game-card jy-card">' +
         '<div class="jy-card-head"><span class="jy-card-ico">🎯</span><div><b>学生自己练</b><small>点一个范围马上开练，交卷自动判分、逐题讲解</small></div></div>' +
         '<div class="jy-quick-grid">' + qhtml + '</div>' +
@@ -138,8 +149,16 @@
     $$('#jyBody [data-jyquick]').forEach(function (b) { b.onclick = function () { quickStart(b.dataset.jyquick); }; });
     $('jyStudentPick').onclick = function () { openBuilder('student'); };
     $('jyTeacherPick').onclick = function () { openBuilder('teacher'); };
+    if ($('jyFinalStart')) $('jyFinalStart').onclick = startFinalPaper;
+    if ($('jyFinalPick')) $('jyFinalPick').onclick = function () { openBuilder('teacher', 'paper_2026_final'); };
     $('jyCodeGo').onclick = submitCode;
     $('jyCodeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitCode(); });
+  }
+
+  function startFinalPaper() {
+    var ids = (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []).map(function (q) { return q.id; });
+    if (!ids.length) { toast('期末卷暂时没有题目'); return; }
+    startSession({ mode: 'practice', title: '2026 四上期末综合情境卷（练习）', ids: ids, sourceKey: 'final2026' });
   }
 
   function quickStart(key) {
@@ -160,9 +179,11 @@
   /* ============================================================
      老师出题 / 学生自选：选课文 → 勾题目 → 开始练习 / 生成作业
      ============================================================ */
-  function openBuilder(role) {
+  function openBuilder(role, preselectLesson) {
     st.screen = 'builder'; st.lastHw = null;
-    st.builder = { role: role, lessons: {}, type: 'all', checked: {} };
+    var pre = {};
+    if (preselectLesson) pre[preselectLesson] = true;
+    st.builder = { role: role, lessons: pre, type: 'all', checked: {} };
     var back = $('jyBack'); if (back) back.textContent = '← 返回';
     var badge = $('jyBadge'); if (badge) badge.textContent = role === 'teacher' ? '老师出题' : '自选练习';
     renderBuilder();
@@ -222,7 +243,8 @@
         var meta = '<span class="' + catBadgeClass('cat', q.cat) + '">' + c.icon + ' ' + c.name + '</span>' +
           '<span class="jy-qrow-src">' + esc(q.src || '') + '</span>' +
           '<span class="jy-qrow-les">· ' + esc(lessonNames(q)) + '</span>' +
-          (q.auto ? '<span class="jy-auto">配套练习</span>' : '');
+          (q.auto ? '<span class="jy-auto">配套练习</span>' : '') +
+          (q.paper ? '<span class="jy-auto jy-papertag">老师卷</span>' : '');
         listHtml += '<label class="jy-qrow' + (on ? ' on' : '') + '" data-qrow="' + q.id + '"><input type="checkbox" data-jycheck="' + q.id + '"' + (on ? ' checked' : '') + ' aria-label="选择第 ' + q.id + ' 题"><span class="jy-qrow-main"><span class="jy-qrow-meta">' + meta + '</span><span class="jy-qrow-stem">' + esc(qPreview(q)) + '</span></span></label>';
       });
     });
@@ -372,9 +394,11 @@
     return true;
   }
   function computeStats() {
-    var s = st.session, total = s.ids.length, correct = 0, pending = 0, wrongIdx = [], pendingIdx = [];
+    var s = st.session, total = 0, correct = 0, pending = 0, wrongIdx = [], pendingIdx = [];
     for (var idx = 0; idx < s.ids.length; idx++) {
       var id = s.ids[idx], q = MAP[id], a = s.answers[id], ok = false;
+      if (q.noScore) continue; // 习作等不自动判分的题不进总分
+      total++;
       if (q.type === 'fill') ok = isFillCorrect(q, a);
       else if (q.type === 'choice') ok = (typeof a === 'number' && a === q.answer);
       else if (q.type === 'judge') ok = (typeof a === 'boolean' && a === q.answer);
@@ -426,9 +450,16 @@
   }
   function expHtml(q) { return q.explain ? '<div class="jy-exp">💡 ' + esc(q.explain) + '</div>' : ''; }
 
-  function qHtml(q, idx) {
+  function passageHtml(q) {
+    if (!q.passage) return '';
+    return '<div class="jy-passage"><div class="jy-passage-title">' + esc(q.passageTitle || '阅读材料') + '</div>' +
+      String(q.passage).split('\n').map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
+  }
+
+  function qHtml(q, idx, showPassage) {
     var s = st.session, sub = s.submitted, a = s.answers[q.id];
-    var head = '<div class="jy-qhead"><span class="jy-qno">' + (idx + 1) + '</span><span class="jy-qcat">' + catIcon(q.cat) + ' ' + catName(q.cat) + '</span><span class="jy-qsrc">' + esc(q.src || '') + (q.auto ? ' · 配套练习' : '') + '</span></div>';
+    var head = '<div class="jy-qhead"><span class="jy-qno">' + (idx + 1) + '</span><span class="jy-qcat">' + catIcon(q.cat) + ' ' + catName(q.cat) + '</span><span class="jy-qsrc">' + esc(q.src || '') + (q.auto ? ' · 配套练习' : '') + (q.paper ? ' · 老师卷' : '') + '</span></div>';
+    var passage = showPassage ? passageHtml(q) : '';
     var body = '', fb = '', stateCls = '';
 
     if (q.type === 'fill') {
@@ -471,25 +502,37 @@
       body = '<div class="jy-stem jy-choice-stem">' + esc(q.stem) + '</div><textarea class="jy-ta" data-jyshort="' + q.id + '" placeholder="请用自己的话写一写…"' + (sub ? ' disabled' : '') + '>' + esc(ua) + '</textarea>';
       if (sub) {
         var has = !!ua.trim(), self = s.self[q.id];
-        var clsS = !has ? 'no' : (self === true ? 'ok' : (self === false ? 'no' : 'pending'));
-        stateCls = !has ? 'is-wrong' : (self === true ? 'is-right' : (self === false ? 'is-wrong' : 'is-pending'));
-        var msg = !has ? '❌ 没有作答。' : (self === true ? '✅ 自评：写对了！' : (self === false ? '❌ 自评：没写对。' : '📝 对照参考答案，自己判断写得对不对：'));
-        fb = '<div class="jy-fb ' + clsS + ' show">' + msg + '<span class="jy-ref">参考答案：' + esc(q.ref) + '</span>' + expHtml(q) +
-          (has ? '<div class="jy-selfcheck" data-jyself="' + q.id + '"><button type="button" class="btn soft-green sm' + (self === true ? ' on' : '') + '" data-selfv="1">✅ 我写对了</button><button type="button" class="btn soft-red sm' + (self === false ? ' on' : '') + '" data-selfv="0">❌ 没写对</button></div>' : '') + '</div>';
+        if (q.noScore) {
+          stateCls = 'is-pending';
+          fb = '<div class="jy-fb pending show">📝 习作题不自动判分，请写在作文纸上交给老师或家长评阅。<span class="jy-ref">写作提示：' + esc(q.ref) + '</span>' + expHtml(q) + '</div>';
+        } else {
+          var clsS = !has ? 'no' : (self === true ? 'ok' : (self === false ? 'no' : 'pending'));
+          stateCls = !has ? 'is-wrong' : (self === true ? 'is-right' : (self === false ? 'is-wrong' : 'is-pending'));
+          var msg = !has ? '❌ 没有作答。' : (self === true ? '✅ 自评：写对了！' : (self === false ? '❌ 自评：没写对。' : '📝 对照参考答案，自己判断写得对不对：'));
+          fb = '<div class="jy-fb ' + clsS + ' show">' + msg + '<span class="jy-ref">参考答案：' + esc(q.ref) + '</span>' + expHtml(q) +
+            (has ? '<div class="jy-selfcheck" data-jyself="' + q.id + '"><button type="button" class="btn soft-green sm' + (self === true ? ' on' : '') + '" data-selfv="1">✅ 我写对了</button><button type="button" class="btn soft-red sm' + (self === false ? ' on' : '') + '" data-selfv="0">❌ 没写对</button></div>' : '') + '</div>';
+        }
       }
     }
-    return '<div class="jy-q ' + stateCls + '" id="jyq-' + idx + '" data-jyq="' + q.id + '">' + head + body + fb + '</div>';
+    return '<div class="jy-q ' + stateCls + '" id="jyq-' + idx + '" data-jyq="' + q.id + '">' + passage + head + body + fb + '</div>';
   }
 
   function renderExam() {
     var s = st.session; if (!s) return;
     var total = s.ids.length;
-    var qs = s.ids.map(function (id, idx) { return qHtml(MAP[id], idx); }).join('');
+    var scored = s.ids.filter(function (id) { return !MAP[id].noScore; }).length;
+    var lastGroup = '';
+    var qs = s.ids.map(function (id, idx) {
+      var q = MAP[id];
+      var showPassage = !!(q.passage && q.group && q.group !== lastGroup);
+      if (q.group) lastGroup = q.group; else lastGroup = '';
+      return qHtml(q, idx, showPassage);
+    }).join('');
     var prog = s.submitted ? '<div class="jy-prog"><span>已交卷 ✅</span><div class="jy-progbar"><i style="width:100%"></i></div></div>' :
       '<div class="jy-prog"><span id="jyProgTxt">已答 0 / ' + total + ' 题</span><div class="jy-progbar"><i id="jyProgFill"></i></div></div>';
     var header = '<div class="jy-paper-head">' +
       '<div class="jy-paper-title">' + (s.mode === 'homework' ? '🔑 ' : '📝 ') + esc(s.title) + '</div>' +
-      '<div class="jy-paper-meta">' + (s.mode === 'homework' ? '老师布置的作业' : '自我练习') + ' · 共 ' + total + ' 题 · 百分制' + (s.mode === 'homework' ? ' · 交卷后立刻出分' : '') + '</div>' + prog + '</div>';
+      '<div class="jy-paper-meta">' + (s.mode === 'homework' ? '老师布置的作业' : '自我练习') + ' · 共 ' + total + ' 题' + (scored < total ? '（其中 ' + (total - scored) + ' 道习作不自动判分，自动判分 ' + scored + ' 题）' : '') + ' · 百分制' + (s.mode === 'homework' ? ' · 交卷后立刻出分' : '') + '</div>' + prog + '</div>';
     var mid;
     if (!s.submitted) {
       mid = '<div class="jy-warn" id="jyWarn" hidden></div>' +
@@ -587,6 +630,8 @@
       (stt.wrongIdx.length ? '　答错或未答 ' + stt.wrongIdx.length + ' 题' : '') +
       (stt.pending ? '　待自评 ' + stt.pending + ' 题' : '') + '</p>';
     if (stt.pending) lines += '<p class="jy-pending-tip">📝 简答题请对照每题下面的参考答案自评：点「我写对了 / 没写对」，得分会自动更新。</p>';
+    var hasEssay = s.ids.some(function (id) { return MAP[id].noScore; });
+    if (hasEssay) lines += '<p>✍️ 卷末习作题不自动判分，请写在作文纸上交给老师或家长评阅；上面的得分是其余自动判分题按百分制折算的结果。</p>';
     lines += '<p>' + (s.mode === 'homework' ? '✅ 这份作业已提交，下面每题都有正确答案和解析。' : '📖 下面每题都有正确答案和解析，错题重点看一遍。') + '</p>';
     var btns = '<div class="jy-result-btns">';
     if (stt.wrongIdx.length) btns += '<button type="button" class="btn soft-red sm" id="jyGoWrong" data-idx="' + stt.wrongIdx[0] + '">🔍 看第一道错题</button>';
@@ -618,18 +663,25 @@
      打印纸质试卷
      ============================================================ */
   function printPaper(ids, title) {
+    var lastGroup = '';
     var qs = ids.map(function (id, idx) {
-      var q = MAP[id], body = '';
+      var q = MAP[id], body = '', pre = '';
+      if (q.passage && q.group && q.group !== lastGroup) {
+        pre = '<div class="jy-ps-passage"><b>' + esc(q.passageTitle || '阅读材料') + '</b>' + String(q.passage).split('\n').map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
+      }
+      if (q.group) lastGroup = q.group; else lastGroup = '';
       if (q.type === 'fill') {
         body = esc(q.stem).replace(/\{(\d+)\}/g, '<span class="jy-ps-blank"></span>');
       } else if (q.type === 'choice') {
         body = esc(q.stem) + '<div class="jy-ps-opts">' + q.options.map(function (o, i) { return '<span class="jy-ps-opt">' + 'ABCD'[i] + '．' + esc(o) + '</span>'; }).join('') + '</div>';
       } else if (q.type === 'judge') {
         body = esc(q.stem) + '（　　）';
+      } else if (q.noScore) {
+        body = esc(q.stem) + '<div class="jy-ps-essay">（请在作文纸上作答，自拟题目，350字左右）</div>';
       } else {
-        body = esc(q.stem) + '<span class="jy-ps-line"></span><span class="jy-ps-line"></span>';
+        body = esc(q.stem) + '<span class="jy-ps-line"></span><span class="jy-ps-line"></span><span class="jy-ps-line"></span>';
       }
-      return '<div class="jy-ps-q"><span class="n">' + (idx + 1) + '．</span>' + body + '</div>';
+      return pre + '<div class="jy-ps-q"><span class="n">' + (idx + 1) + '．</span>' + body + '</div>';
     }).join('');
     $('printSheet').innerHTML = '<div class="jy-ps"><div class="jy-ps-head"><h1>' + esc(title) + '</h1><p>姓名：____________　班级：____________　得分：____________</p></div><div class="jy-ps-meta">共 ' + ids.length + ' 题　出题时间：' + fmtTime(Date.now()) + '　（语文小书院 · 积累与运用专项）</div><div class="jy-ps-list">' + qs + '</div></div>';
     setTimeout(function () { try { window.print(); } catch (e) { toast('这个浏览器不支持直接打印，可以按 Ctrl+P'); } }, 80);
