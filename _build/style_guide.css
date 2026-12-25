@@ -1,0 +1,134 @@
+/* ============================================================
+   🎬 引导教学动画 + ✍️ 积累与运用「米字格书写」样式
+   （由 app_guide.js / app_jy.js 使用，加载在 style_fx.css 之后）
+   ============================================================ */
+
+/* ---------- 积累与运用：作答方式切换 ---------- */
+.jy-modebar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-top:10px;padding:9px 11px;border-radius:15px;background:linear-gradient(135deg,#fbf5ea,#fff9ef);border:1px solid #eedfc4}
+.jy-modelabel{font-size:12.5px;font-weight:800;color:#8a6a2a;white-space:nowrap}
+.jy-modebtns{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:#fff;border:1.5px solid #e2d3b8;box-shadow:0 2px 6px rgba(120,84,40,.08)}
+.jy-modebtns button{border:0;background:transparent;min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:800;color:#7a6a56;cursor:pointer;white-space:nowrap;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.jy-modebtns button.on{background:linear-gradient(135deg,#c3472f,#e07a3f);color:#fff;box-shadow:0 3px 8px rgba(195,71,47,.28)}
+.jy-modehint{flex:1 1 100%;font-size:12px;line-height:1.5;color:#8a7a60}
+.jy-blank-slot{display:inline-block;min-width:3.2em;padding:0 .3em;text-align:center;font-weight:800;color:#b9a888;border-bottom:2px dashed #c9a66b;line-height:1.35}
+.jy-blank-slot.done{color:#2f9e6f;border-bottom:2px solid #2f9e6f}
+.jy-gridmode{margin:10px 0 2px;padding:11px 11px 12px;border-radius:16px;border:1.5px dashed #d9b98a;background:linear-gradient(180deg,#fffdf7,#fbf4e6)}
+.jy-gridmode-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:8px}
+.jy-gridmode-title{font-size:14px;font-weight:800;color:#a44a2c;white-space:nowrap}
+.jy-gridmode-tip{font-size:12px;line-height:1.55;color:#8a7a60}
+.jy-gridpads{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.jy-gridpad{flex:1 1 310px;min-width:0;max-width:100%;padding:8px 10px 9px;border-radius:14px;background:rgba(255,255,255,.78);border:1px solid #efe2ca;box-shadow:0 3px 10px rgba(120,84,40,.05)}
+.jy-gridpad-label{font-size:13.5px;font-weight:800;color:#5a4a36;margin:0 0 2px}
+.jy-gridpad-label small{font-weight:600;font-size:11.5px;color:#9a8a70;margin-left:4px}
+.jy-gridpad .gw{margin:4px 0 0!important}
+.jy-gridpad-note{font-size:12.5px;line-height:1.55;color:#9a8a72;margin-top:4px}
+.jy-gridpad-note.ok{color:#2f9e6f;font-weight:700}
+.jy-gridpad-note.helped{color:#c3721f;font-weight:700}
+.jy-gridpad-err{font-size:12.5px;color:#c3472f;margin:6px 0}
+.jy-wordq-tip{font-size:13px;color:#8a6a4a;font-weight:700;margin:2px 0 6px}
+@media (min-width:720px){
+  .jy-gridpad{flex:1 1 330px}
+}
+
+/* ---------- 首页「1 分钟学习引导」入口 ---------- */
+.home-guide{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 12px;padding:11px 13px;border-radius:18px;border:1.5px solid rgba(255,255,255,.92);background:linear-gradient(135deg,#fff5e3,#ffe9cf 48%,#f8f0ff);box-shadow:0 10px 24px rgba(150,90,30,.13),inset 0 1px 0 #fff;text-align:left;cursor:pointer;position:relative;overflow:hidden;color:#4a3828;font-family:inherit}
+.home-guide::after{content:"";position:absolute;top:-45%;bottom:-45%;left:-35%;width:24%;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.8),rgba(255,255,255,0));transform:skewX(-18deg);animation:hgSheen 4.8s ease-in-out infinite;pointer-events:none}
+.home-guide:active{transform:scale(.985)}
+.home-guide .hg-ico{flex:0 0 auto;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:24px;border-radius:14px;background:#fff;box-shadow:0 4px 10px rgba(160,100,40,.16),inset 0 1px 0 #fff}
+.home-guide .hg-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.home-guide .hg-txt b{font-size:15px;font-weight:800;color:#5a3a1e;letter-spacing:.2px}
+.home-guide .hg-txt small{font-size:11.8px;line-height:1.45;color:#8a6a4a}
+.home-guide .hg-go{flex:0 0 auto;white-space:nowrap;font-size:12.5px;font-weight:800;color:#fff;padding:8px 10px;border-radius:999px;background:linear-gradient(135deg,#c3472f,#e07a3f);box-shadow:0 4px 10px rgba(195,71,47,.28)}
+@keyframes hgSheen{0%,62%{left:-35%;opacity:0}70%{opacity:1}88%{left:115%;opacity:0}100%{left:115%;opacity:0}}
+
+/* ---------- 引导层：聚光灯 + 小书童 + 气泡卡 ---------- */
+.guide-layer{position:fixed;inset:0;z-index:1500;display:none;pointer-events:auto;font-family:inherit}
+.guide-layer.on{display:block}
+.guide-block{position:absolute;inset:0;background:transparent}
+.guide-dim{position:absolute;inset:0;background:rgba(24,16,8,.62);opacity:0;transition:opacity .3s ease;pointer-events:none}
+.guide-layer.no-target .guide-dim{opacity:1}
+.guide-spot{position:fixed;left:0;top:0;width:0;height:0;opacity:0;border-radius:22px;pointer-events:none;z-index:1;
+  box-shadow:0 0 0 9999px rgba(24,16,8,.62),0 0 0 3px rgba(255,215,140,.96),0 6px 26px rgba(255,180,80,.48);
+  transition:left .32s cubic-bezier(.2,.8,.25,1),top .32s cubic-bezier(.2,.8,.25,1),width .32s cubic-bezier(.2,.8,.25,1),height .32s cubic-bezier(.2,.8,.25,1),border-radius .3s ease,opacity .25s ease;
+  animation:gSpotPulse 1.9s ease-in-out infinite;
+}
+@keyframes gSpotPulse{
+  0%,100%{box-shadow:0 0 0 9999px rgba(24,16,8,.62),0 0 0 3px rgba(255,215,140,.96),0 6px 26px rgba(255,180,80,.42)}
+  50%{box-shadow:0 0 0 9999px rgba(24,16,8,.62),0 0 0 4px rgba(255,232,170,.98),0 10px 38px rgba(255,180,80,.72)}
+}
+.guide-layer.no-target .guide-spot{opacity:0!important}
+.guide-hand{position:fixed;left:0;top:0;z-index:2;display:none;pointer-events:none}
+.guide-hand .gh-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:999px;background:linear-gradient(135deg,#c3472f,#e07a3f);color:#fff;font-size:13px;font-weight:800;letter-spacing:.3px;white-space:nowrap;box-shadow:0 6px 16px rgba(120,50,20,.4),inset 0 1px 0 rgba(255,255,255,.4);animation:gHandBounce 1.05s ease-in-out infinite}
+@keyframes gHandBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+.guide-card{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;width:min(560px,calc(100vw - 24px));padding:24px 18px 14px;border-radius:24px;pointer-events:auto;
+  background:linear-gradient(180deg,#fffdf8 0%,#fbf4e7 100%);border:1.5px solid rgba(255,255,255,.96);
+  box-shadow:0 26px 70px rgba(20,12,4,.46),0 0 0 6px rgba(255,210,140,.13),inset 0 1px 0 #fff}
+.guide-card.center{bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100vw - 26px))}
+.guide-card.step-in{animation:gCardIn .38s cubic-bezier(.2,.86,.26,1.04)}
+@keyframes gCardIn{from{opacity:.2;translate:0 16px}to{opacity:1;translate:0 0}}
+.guide-mascot{position:absolute;left:16px;top:-34px;width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 34% 28%,#fffaf0,#ffe0ad 55%,#f2ae63);border:3px solid #fff;box-shadow:0 9px 20px rgba(120,70,20,.32),inset 0 2px 0 #fff;pointer-events:none}
+.guide-mascot .gm-emoji{font-size:36px;line-height:1;display:block;transform-origin:50% 82%;animation:gMascotBob 2.3s ease-in-out infinite}
+.guide-mascot .gm-brush{position:absolute;right:-10px;bottom:-5px;font-size:23px;display:block;transform-origin:60% 80%;animation:gBrushSwing 1.7s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(80,40,10,.25))}
+@keyframes gMascotBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+@keyframes gBrushSwing{0%,100%{transform:rotate(6deg) translateY(0)}50%{transform:rotate(26deg) translateY(-3px)}}
+.guide-scroll{max-height:min(60dvh,470px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 0}
+.guide-card.center .guide-scroll{max-height:min(72dvh,560px)}
+.guide-kicker{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#b44a2c;background:#fff1df;border:1px solid #f6d7b0;border-radius:999px;padding:4px 10px;margin-bottom:7px}
+.guide-title{margin:0 0 6px;font-size:20px;line-height:1.35;font-weight:800;color:#3a2a1c;letter-spacing:.2px}
+.guide-content{font-size:14.5px;line-height:1.78;color:#5c4a37}
+.guide-content b{color:#b4472c;font-weight:800}
+.guide-extra{margin-top:8px}
+.guide-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.guide-tags span{font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid #ecd9b8;color:#6b5336;box-shadow:0 2px 6px rgba(120,84,40,.06);opacity:0;animation:gTagIn .42s cubic-bezier(.2,.9,.3,1.25) forwards;animation-delay:calc(var(--i,0) * .07s + .12s)}
+.guide-tags.small span{font-size:11.5px;padding:4px 8px}
+@keyframes gTagIn{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+
+.guide-demo{display:flex;align-items:center;gap:13px;margin-top:6px;padding:9px 10px;border-radius:16px;background:linear-gradient(135deg,#fff8ea,#fdf3e0);border:1px solid #f0dfc2}
+.guide-hanzi-wrap{flex:0 0 auto;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px}
+.guide-hanzi{width:128px;height:128px;display:block;border-radius:14px;background:#fffdf7;border:2px solid #c9a66b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 6px 14px rgba(94,74,42,.13)}
+.guide-hanzi-wrap.small .guide-hanzi{width:108px;height:108px}
+.guide-hanzi-wrap .gh-label{font-size:10.5px;font-weight:700;color:#9a866a;letter-spacing:.3px}
+.guide-demo-side{flex:1 1 auto;min-width:0}
+.guide-demo-note{font-size:12.6px;line-height:1.65;color:#6b5842;margin-bottom:4px}
+.guide-demo-note b{color:#b4472c}
+.guide-toggle-demo{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#fff;border:1.5px solid #e2d3b8;margin-bottom:7px;font-size:12px;font-weight:800}
+.guide-toggle-demo span{padding:5px 9px;border-radius:999px;white-space:nowrap}
+.guide-toggle-demo .gtd-kb{color:#8a7a66}
+.guide-toggle-demo .gtd-grid{color:#fff;background:linear-gradient(135deg,#c3472f,#e07a3f);box-shadow:0 3px 9px rgba(195,71,47,.3);animation:gTdPulse 1.8s ease-in-out infinite}
+@keyframes gTdPulse{0%,100%{box-shadow:0 3px 9px rgba(195,71,47,.3),0 0 0 0 rgba(224,122,63,.35)}50%{box-shadow:0 4px 12px rgba(195,71,47,.4),0 0 0 5px rgba(224,122,63,.12)}}
+
+.guide-hello{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.guide-hello .gh-card{display:inline-flex;align-items:center;gap:4px;padding:9px 13px;border-radius:14px;font-size:14px;font-weight:800;box-shadow:0 6px 14px rgba(94,60,20,.12);animation:gHelloPulse 2.4s ease-in-out infinite}
+.guide-hello .gh-tb{background:#e9faf3;color:#1f7a5a;border:1.5px solid #bfe8d7;animation-delay:.1s}
+.guide-hello .gh-jy{background:#fff2e2;color:#b4532c;border:1.5px solid #f6d5b2;animation-delay:.55s}
+.guide-hello .gh-plus{font-weight:800;color:#a8906c;font-size:16px}
+@keyframes gHelloPulse{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.035)}}
+
+.guide-cta{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+.guide-cta .btn{min-height:48px;font-size:15px;font-weight:800;border-radius:15px;white-space:normal;line-height:1.25;padding:6px 10px}
+.guide-cta-note{font-size:11.8px;line-height:1.6;color:#9a866a;margin:8px 0 0;text-align:center}
+.guide-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px dashed #eadbc1}
+.guide-dots{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.guide-dots i{display:block;width:6px;height:6px;border-radius:999px;background:#e2d2b6;transition:width .25s ease,background .25s ease}
+.guide-dots i.on{width:18px;background:linear-gradient(90deg,#c3472f,#e07a3f)}
+.guide-btns{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+.guide-btns .btn{min-height:38px;padding:0 12px;font-size:13px;border-radius:12px;font-weight:800}
+.guide-btns .btn[hidden]{display:none}
+
+@media (max-width:420px){
+  .guide-card{padding:22px 14px 12px;border-radius:22px}
+  .guide-title{font-size:18.5px}
+  .guide-content{font-size:14px;line-height:1.72}
+  .guide-hanzi{width:112px;height:112px}
+  .guide-hanzi-wrap.small .guide-hanzi{width:96px;height:96px}
+  .guide-demo{gap:10px;padding:8px}
+  .guide-demo-note{font-size:12px}
+  .guide-cta{grid-template-columns:1fr}
+  .guide-btns .btn{padding:0 10px;font-size:12.5px}
+  .guide-foot{gap:6px}
+}
+@media (max-width:350px){
+  .home-guide .hg-go{display:none}
+  .jy-modehint{font-size:11.5px}
+}
