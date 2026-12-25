@@ -75,7 +75,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await send('Page.navigate', { url: TARGET });
     for (let i = 0; i < 600; i++) { await sleep(100); if (await evalJS('document.readyState') === 'complete' && await evalJS('typeof ywFx !== "undefined" && typeof ywGlassMotion !== "undefined"').catch(() => false)) break; }
     await sleep(500);
-    await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(850);
+    await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(850);
     await installRecorder();
 
     /* ---------- A. 动效「丰富」+ 标准渲染：拼音标签栏实心胶囊 → 液态镜片 → 到位恢复 ---------- */
@@ -132,6 +132,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await sleep(190);
     await shot('gm_04_settings_lens_mid');
     const rec3 = await readRec(1200);
+    await sleep(320);
     const moving3 = rec3.filter(function (s) { return s.cmoving && s.show; });
     const after3 = await evalJS('(function(){var seg=document.getElementById("setRender");var lens=seg.querySelector(".lg-pill-lens");var on=seg.querySelector("button.on");var acs=getComputedStyle(on);var st=ywGlassMotion.getState();return {moving:seg.classList.contains("lg-pill-moving"),show:lens.classList.contains("show"),on:on.textContent,color:acs.color,bg:acs.backgroundImage,render:ywFx.getState().render,raf:st.raf,anim:st.moving};})()');
     check('设置里点「高级」：液态镜片从「标准」滑到「高级」（带拉伸/墨色文字），到位后按钮恢复蓝紫渐变白字，渲染等级切到 1', moving3.length >= 5 && Math.max.apply(null, rec3.map(function (s) { return s.w; })) > segRestRadiusWidth(rec3) + 2 && after3.on === '高级' && after3.render === 1 && after3.color === 'rgb(255, 255, 255)' && /gradient/.test(after3.bg) && !after3.moving && !after3.show && after3.raf === 0 && after3.anim === 0, { moving: moving3.length, after: after3 });
