@@ -46,6 +46,35 @@
 
   var st = { screen: 'landing', builder: null, session: null, lastHw: null, backArm: 0 };
 
+  /* ---------- 作答方式：键盘输入 / 米字格书写 ---------- */
+  var INPUT_PREF_KEY = 'jyInputMode.v1';
+  function loadInputMode() { try { return localStorage.getItem(INPUT_PREF_KEY) === 'grid' ? 'grid' : 'keyboard'; } catch (e) { return 'keyboard'; } }
+  function saveInputMode(m) { try { localStorage.setItem(INPUT_PREF_KEY, m === 'grid' ? 'grid' : 'keyboard'); } catch (e) {} }
+  function getSessionInputMode(s) { return (s && s.inputMode === 'grid') ? 'grid' : 'keyboard'; }
+  function isHanziText(ans) { return /^[\u4e00-\u9fff]+$/.test(String(ans == null ? '' : ans)); }
+  function blankGridable(q, k) { return !!(q && q.type === 'fill' && q.answers && q.answers[k] && isHanziText(q.answers[k][0])); }
+  function qHasGridable(q) { if (!q || q.type !== 'fill' || !q.answers) return false; for (var k = 0; k < q.answers.length; k++) if (blankGridable(q, k)) return true; return false; }
+  function sessionHasGridable(s) { return !!(s && s.ids && s.ids.some(function (id) { return qHasGridable(MAP[id]); })); }
+  function isHelpedBlank(s, qid, k) { return !!(s && s.help && s.help[qid] && s.help[qid][k]); }
+  function qHelped(s, qid) { var h = s && s.help && s.help[qid]; if (!h) return false; for (var k in h) if (h[k]) return true; return false; }
+  function setHelped(s, qid, k, on) {
+    if (!s) return;
+    if (!s.help) s.help = {};
+    if (!s.help[qid]) s.help[qid] = {};
+    if (on) s.help[qid][k] = true; else delete s.help[qid][k];
+  }
+  function setJyInputMode(mode) {
+    var m = mode === 'grid' ? 'grid' : 'keyboard';
+    saveInputMode(m);
+    var s = st.session;
+    if (s && !s.submitted && s.inputMode !== m) {
+      s.inputMode = m;
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      renderExam();
+      try { window.scrollTo(0, y); } catch (e) {}
+    }
+  }
+
   /* ============================================================
      作业码：把勾选的题目做成位图 → base64url，例如 JY4A1.xxxx
      ============================================================ */
@@ -435,7 +464,7 @@
       var id = s.ids[idx], q = MAP[id], a = s.answers[id], ok = false;
       if (q.noScore) continue; // 习作等不自动判分的题不进总分
       total++;
-      if (q.type === 'fill') ok = isFillCorrect(q, a);
+      if (q.type === 'fill') ok = isFillCorrect(q, a) && !qHelped(s, id);
       else if (q.type === 'choice') ok = (typeof a === 'number' && a === q.answer);
       else if (q.type === 'judge') ok = (typeof a === 'boolean' && a === q.answer);
       else if (q.type === 'short') {
@@ -459,7 +488,7 @@
     var ids = (opts.ids || []).filter(function (id) { return !!MAP[id]; });
     if (!ids.length) { toast('没有可练习的题目'); return; }
     var base = { mode: opts.mode || 'practice', title: opts.title || '积累与运用练习', code: opts.code || '', sourceKey: opts.sourceKey || '', ids: ids.slice() };
-    st.session = { mode: base.mode, title: base.title, code: base.code, sourceKey: base.sourceKey, ids: base.ids.slice(), answers: {}, self: {}, submitted: false, startedAt: Date.now(), submittedAt: 0, recAt: 0, opts: base };
+    st.session = { mode: base.mode, title: base.title, code: base.code, sourceKey: base.sourceKey, ids: base.ids.slice(), answers: {}, self: {}, help: {}, inputMode: opts.inputMode === 'grid' ? 'grid' : (opts.inputMode === 'keyboard' ? 'keyboard' : loadInputMode()), submitted: false, startedAt: Date.now(), submittedAt: 0, recAt: 0, opts: base };
     st.screen = 'exam'; st.lastHw = null; st.backArm = 0;
     setBack('← 返回');
     var badge = $('jyBadge'); if (badge) badge.textContent = base.mode === 'homework' ? '作业' : '练习';
@@ -467,13 +496,16 @@
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
-  function fillStemHtml(q, submitted, ansArr) {
+  function fillStemHtml(q, submitted, ansArr, gridMode) {
     var parts = String(q.stem).split(/(\{\d+\})/);
     return parts.map(function (p) {
       var m = p.match(/^\{(\d+)\}$/);
       if (!m) return esc(p);
       var k = Number(m[1]);
       var ua = (ansArr && ansArr[k] !== undefined && ansArr[k] !== null) ? ansArr[k] : '';
+      if (gridMode && blankGridable(q, k)) {
+        return '<span class="jy-blank-slot' + (ua ? ' done' : '') + '" data-jyblank-slot="' + k + '" data-qid="' + q.id + '">' + (ua ? esc(ua) : '＿＿＿') + '</span>';
+      }
       var len = String(q.answers[k][0] || '').replace(/[，。！？；、\s]/g, '').length;
       var width = Math.max(3, Math.min(len, 12)) + 1.4;
       if (q.round3) width = Math.min(len, 12) * 1.12 + 1.8;
@@ -484,6 +516,25 @@
       }
       return '<input class="' + cls + '" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-jyblank="' + k + '" data-qid="' + q.id + '" value="' + esc(ua) + '" style="width:' + width.toFixed(2) + 'em" aria-label="第' + (k + 1) + '空"' + (submitted ? ' disabled' : '') + '>';
     }).join('');
+  }
+  /* 米字格书写区：每个需要写汉字的空各挂一个 GridWrite（按笔顺逐字校验） */
+  function gridPadsHtml(q, s) {
+    if (!q || q.type !== 'fill' || !q.answers) return '';
+    var blanks = [];
+    for (var k = 0; k < q.answers.length; k++) if (blankGridable(q, k)) blanks.push(k);
+    if (!blanks.length) return '';
+    var arr = (s.answers && Array.isArray(s.answers[q.id])) ? s.answers[q.id] : [];
+    var pads = blanks.map(function (k) {
+      var target = String(q.answers[k][0] || ''), ua = arr[k] || '';
+      return '<div class="jy-gridpad" data-jygridpad="' + q.id + '-' + k + '">' +
+        (blanks.length > 1 ? '<div class="jy-gridpad-label">第 ' + (k + 1) + ' 空 <small>共 ' + Array.from(target).length + ' 个字</small></div>' : '') +
+        '<div class="jy-gridpad-mount" data-jygridmount="' + q.id + '" data-jyk="' + k + '"></div>' +
+        '<div class="jy-gridpad-note' + (ua ? ' ok' : '') + '" data-jygridnote="' + q.id + '-' + k + '">' + (ua ? '已作答：<b>' + esc(ua) + '</b>（可以重新用米字格写一遍）' : '') + '</div>' +
+      '</div>';
+    }).join('');
+    return '<div class="jy-gridmode" data-jygridmode="' + q.id + '">' +
+      '<div class="jy-gridmode-head"><span class="jy-gridmode-title">✍️ 米字格书写</span><span class="jy-gridmode-tip">' + (blanks.length > 1 ? '共 ' + blanks.length + ' 空，每空在下面米字格里写。' : '') + '按笔顺逐字写，写完每个字点「确认这个字」，全部写完点「检验」。</span></div>' +
+      '<div class="jy-gridpads">' + pads + '</div></div>';
   }
   function expHtml(q) { return q.explain ? '<div class="jy-exp">💡 ' + esc(q.explain) + '</div>' : ''; }
 
@@ -500,12 +551,22 @@
     var body = '', fb = '', stateCls = '';
 
     if (q.type === 'fill') {
-      body = (q.py ? '<div class="jy-word-py">' + esc(q.py) + '</div>' : '') + '<div class="jy-stem jy-fill-stem">' + fillStemHtml(q, sub, a) + '</div>';
+      var useGrid = !sub && getSessionInputMode(s) === 'grid';
+      var pyHtml = q.py ? '<div class="jy-word-py">' + esc(q.py) + '</div>' : '';
+      if (useGrid) {
+        /* 米字格模式：看拼音写词语只显示拼音 + 下方米字格；其他填空保留句子，汉字空变成下划线空位 */
+        body = pyHtml + (q.round3 ? '' : '<div class="jy-stem jy-fill-stem">' + fillStemHtml(q, false, a, true) + '</div>') + gridPadsHtml(q, s);
+        if (q.round3) body = '<div class="jy-wordq-tip">看拼音，在下面米字格里按笔顺写词语</div>' + body;
+      } else {
+        body = pyHtml + '<div class="jy-stem jy-fill-stem">' + fillStemHtml(q, sub, a, false) + '</div>';
+      }
       if (sub) {
-        var okF = isFillCorrect(q, a);
-        stateCls = okF ? 'is-right' : 'is-wrong';
+        var correctF = isFillCorrect(q, a), helpedF = qHelped(s, q.id);
+        var okF = correctF && !helpedF;
+        stateCls = okF ? 'is-right' : (correctF && helpedF ? 'is-helped' : 'is-wrong');
         var ansTxt = q.answers.length === 1 ? esc(q.answers[0][0]) : q.answers.map(function (alts, k) { return CIRCLED[k] + ' ' + esc(alts[0]); }).join('　');
-        fb = '<div class="jy-fb ' + (okF ? 'ok' : 'no') + ' show">' + (okF ? '✅ 全对！' : '❌ 正确答案：' + ansTxt) + expHtml(q) + '</div>';
+        if (correctF && helpedF) fb = '<div class="jy-fb pending show">📖 照着笔顺写对啦！不过看过示范的格子不计入答对，正确答案：' + ansTxt + expHtml(q) + '</div>';
+        else fb = '<div class="jy-fb ' + (okF ? 'ok' : 'no') + ' show">' + (okF ? '✅ 全对！' : '❌ 正确答案：' + ansTxt) + expHtml(q) + '</div>';
       }
     } else if (q.type === 'choice') {
       var opts = q.options.map(function (o, i) {
@@ -567,9 +628,17 @@
     }).join('');
     var prog = s.submitted ? '<div class="jy-prog"><span>已交卷 ✅</span><div class="jy-progbar"><i style="width:100%"></i></div></div>' :
       '<div class="jy-prog"><span id="jyProgTxt">已答 0 / ' + total + ' 题</span><div class="jy-progbar"><i id="jyProgFill"></i></div></div>';
+    var modeBar = '';
+    if (!s.submitted && sessionHasGridable(s)) {
+      var im = getSessionInputMode(s);
+      modeBar = '<div class="jy-modebar" role="group" aria-label="作答方式"><span class="jy-modelabel">✏️ 作答方式</span>' +
+        '<div class="jy-modebtns"><button type="button" class="' + (im === 'keyboard' ? 'on' : '') + '" data-jymode="keyboard" aria-pressed="' + (im === 'keyboard' ? 'true' : 'false') + '">⌨️ 键盘输入</button>' +
+        '<button type="button" class="' + (im === 'grid' ? 'on' : '') + '" data-jymode="grid" aria-pressed="' + (im === 'grid' ? 'true' : 'false') + '">✍️ 米字格书写</button></div>' +
+        '<span class="jy-modehint">' + (im === 'grid' ? '汉字填空题在米字格里按笔顺手写；字母序号、简答和作文仍用键盘。' : '想练字也可以点右边切到「米字格书写」，像教材同步一样按笔顺手写。') + '</span></div>';
+    }
     var header = '<div class="jy-paper-head">' +
       '<div class="jy-paper-title">' + (s.mode === 'homework' ? '🔑 ' : '📝 ') + esc(s.title) + '</div>' +
-      '<div class="jy-paper-meta">' + (s.mode === 'homework' ? '老师布置的作业' : '自我练习') + ' · 共 ' + total + ' 题' + (scored < total ? '（其中 ' + (total - scored) + ' 道习作不自动判分，自动判分 ' + scored + ' 题）' : '') + ' · 百分制' + (s.mode === 'homework' ? ' · 交卷后立刻出分' : '') + '</div>' + prog + '</div>';
+      '<div class="jy-paper-meta">' + (s.mode === 'homework' ? '老师布置的作业' : '自我练习') + ' · 共 ' + total + ' 题' + (scored < total ? '（其中 ' + (total - scored) + ' 道习作不自动判分，自动判分 ' + scored + ' 题）' : '') + ' · 百分制' + (s.mode === 'homework' ? ' · 交卷后立刻出分' : '') + '</div>' + prog + modeBar + '</div>';
     var mid;
     if (!s.submitted) {
       mid = '<div class="jy-warn" id="jyWarn" hidden></div>' +
@@ -591,17 +660,47 @@
     var fill = $('jyProgFill'); if (fill) fill.style.width = pct + '%';
   }
 
+  function onJyGridDone(qid, k, ok, text, info) {
+    var s = st.session; if (!s || s.submitted) return;
+    var q = MAP[qid]; if (!q || q.type !== 'fill' || !ok) return;
+    var arr = s.answers[qid]; if (!Array.isArray(arr)) arr = s.answers[qid] = [];
+    arr[k] = String(text || q.answers[k][0]);
+    var helped = !!(info && info.helped);
+    setHelped(s, qid, k, helped);
+    var note = document.querySelector('[data-jygridnote="' + qid + '-' + k + '"]');
+    if (note) {
+      note.className = 'jy-gridpad-note ' + (helped ? 'helped' : 'ok');
+      note.innerHTML = helped ? ('📖 看过示范写对了：<b>' + esc(arr[k]) + '</b>（看过答案的格子不计入答对）') : ('✅ 写完了：<b>' + esc(arr[k]) + '</b>');
+    }
+    var slot = document.querySelector('.jy-q[data-jyq="' + qid + '"] [data-jyblank-slot="' + k + '"]');
+    if (slot) { slot.textContent = arr[k]; slot.classList.add('done'); }
+    updateExamProgress();
+    try { if (typeof sfx === 'function') sfx(!helped); } catch (e) {}
+  }
+
   function bindExam() {
     var s = st.session; if (!s) return;
     var backLink = $('jyExamBack'); if (backLink) backLink.onclick = onBack;
     if (!s.submitted) {
+      $$('#jyBody [data-jymode]').forEach(function (btn) { btn.onclick = function () { setJyInputMode(btn.dataset.jymode); }; });
       $$('#jyQuestions .jy-in').forEach(function (inp) {
         inp.addEventListener('input', function () {
           var qid = inp.dataset.qid, k = Number(inp.dataset.jyblank);
           var arr = s.answers[qid]; if (!Array.isArray(arr)) arr = s.answers[qid] = [];
           arr[k] = inp.value;
+          setHelped(s, qid, k, false);
           updateExamProgress();
         });
+      });
+      $$('#jyQuestions [data-jygridmount]').forEach(function (mount) {
+        var qid = mount.dataset.jygridmount, k = Number(mount.dataset.jyk), q = MAP[qid];
+        if (!q || q.type !== 'fill' || !window.GridWrite) return;
+        var target = String(q.answers[k][0] || '');
+        try {
+          GridWrite.mount(mount, target, { onDone: function (ok, text, info) { onJyGridDone(qid, k, ok, text, info); } });
+        } catch (e) {
+          mount.innerHTML = '<p class="jy-gridpad-err">这个字的笔顺数据暂时缺失，请点上面「键盘输入」作答。</p>';
+        }
       });
       $$('#jyQuestions .jy-ta').forEach(function (ta) {
         ta.addEventListener('input', function () { s.answers[ta.dataset.jyshort] = ta.value; updateExamProgress(); });
@@ -770,7 +869,8 @@
     bank: BANK, lessons: LESSONS, cats: CATS, wordUnits: wordUnits,
     encodeIds: encodeIds, decodeCode: decodeCode,
     state: st, landing: landing, openBuilder: openBuilder, startSession: startSession,
-    openHomework: openHomework, startWordUnit: startWordUnit, startAllWords: startAllWords, printPaper: printPaper
+    openHomework: openHomework, startWordUnit: startWordUnit, startAllWords: startAllWords, printPaper: printPaper,
+    setInputMode: setJyInputMode, getInputMode: loadInputMode
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initJy); else initJy();
 })();
