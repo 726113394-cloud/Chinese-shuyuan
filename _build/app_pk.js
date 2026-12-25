@@ -199,20 +199,20 @@
     var hp = st.players.map(function (p) { return '<div class="pk-hpc' + (p.alive ? '' : ' dead') + '"><b>' + esc(p.name) + '</b> <small>' + (p.isAI ? '答对 ' + p.right + ' 题 · 正确率 ' + Math.round(p.stu.p * 100) + '%' : '我 · 第 ' + (st.qNo + 1) + ' 题') + '</small><div class="pk-hpbar"><i style="width:' + (p.hp / HP0 * 100) + '%"></i></div><small>' + p.hp + ' / ' + HP0 + ' 血</small></div>'; }).join('');
     var answerArea;
     if (q.type === 'write') {
-      answerArea = '<div class="pk-row"><input id="pkCardIn" type="text" autocomplete="off" placeholder="写出你的答案" style="flex:1;min-width:10em;font-size:1.25em;padding:9px;border:1.5px solid #d8c7a8;border-radius:10px"><button type="button" class="pk-btn pri" id="pkCardGo">提交</button></div><p class="pk-prog">书写型题卡：答对攻击对手 ' + HIT + ' 点；答错不扣血，换下一题。</p>';
+      answerArea = '<div id="pkGrid"></div><p class="pk-prog">书写型题卡：在米字格里按笔顺写出答案，写完点「检验」；答对攻击对手 ' + HIT + ' 点。</p>';
     } else {
       answerArea = '<div class="pk-opts">' + q.opts.map(function (o) { return '<button type="button" class="pk-opt" data-cardopt="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
     }
     show('<h3>🃏 个人题卡 · 第 ' + (st.qNo + 1) + ' / ' + MAX_Q + ' 题</h3><div class="pk-hprow">' + hp + '</div><div class="pk-card"><span class="pk-tag">' + esc(q.cat) + '</span><div class="pk-q">' + q.q + '</div><p class="pk-prog">' + esc(q.sub || '') + '</p>' + answerArea + '</div><div class="pk-row"><button type="button" class="pk-btn" id="pkQuit">退出 PK</button><span class="pk-prog">' + esc(st.log.slice(-2).join(' · ')) + '</span></div>');
     document.getElementById('pkQuit').onclick = function () { clearTimers(); st = null; closePk(); };
-    if (q.type === 'write') { var inp = $('pkCardIn'); function go() { var v = (inp.value || '').trim(); if (!v) { toast('先写出答案'); return; } cardAnswer(v); } $('pkCardGo').onclick = go; inp.onkeydown = function (e) { if (e.key === 'Enter') go(); }; inp.focus(); }
+    if (q.type === 'write') { if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok) { cardAnswer(q.ans); } }); }
     else $$('#pkBox [data-cardopt]').forEach(function (b) { b.onclick = function () { cardAnswer(b.dataset.cardopt); }; });
   }
   function cardAnswer(opt) {
     if (!st || st.over) return;
     var q = st.q, m = st.players[0];
     var isRight = (q.type === 'write') ? (norm(opt) === norm(q.ans)) : (opt === q.ans);
-    if (q.type === 'write') { var inp = $('pkCardIn'); if (inp) inp.disabled = true; var gb = $('pkCardGo'); if (gb) gb.disabled = true; } else $$('#pkBox [data-cardopt]').forEach(function (b) { b.disabled = true; if (b.dataset.cardopt === q.ans) b.classList.add('right'); else if (b.dataset.cardopt === opt) b.classList.add('wrong'); });
+    if (q.type === 'write') { } else $$('#pkBox [data-cardopt]').forEach(function (b) { b.disabled = true; if (b.dataset.cardopt === q.ans) b.classList.add('right'); else if (b.dataset.cardopt === opt) b.classList.add('wrong'); });
     st.qNo++;
     if (isRight) { m.right++; m.hitTarget = aliveOpps(m)[0]; attack(m, aliveOpps(m)[0]); sfx(true); } else { m.wrong++; st.wrongs.push({ q: q, chosen: opt }); sfx(false); }
     if (checkEnd()) return;
