@@ -1,4 +1,4 @@
-﻿/* 积累与运用专项端到端验收：无头 Edge + CDP。
+/* 积累与运用专项端到端验收：无头 Edge + CDP。
    用法：node _build/test_jy.js   （退出码 0 = 全部通过；截图输出到 SHOT_DIR 或系统临时目录）
    覆盖：题库结构 / 首页入口 / 学生随机与判断题练习交卷判分 / 老师选课文选题组卷 / 作业码与链接 / 学生作业作答与判分 / 简答自评 / 打印试卷。 */
 const fs = require('fs');
@@ -68,23 +68,24 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await waitReady(); await skipBoot();
 
     /* ---------- 1. 题库结构与首页入口 ---------- */
-    const bank = await evalJS('(function(){var B=jyApp.bank;var byCat={};B.forEach(function(q){byCat[q.cat]=(byCat[q.cat]||0)+1;});var perLesson={};B.forEach(function(q){(q.lessons||[]).forEach(function(l){perLesson[l]=(perLesson[l]||0)+1;});});return {total:B.length,byCat:byCat,perLesson:perLesson,lessons:jyApp.lessons.length,workbook:B.filter(function(q){return !q.auto && !q.paper;}).length,auto:B.filter(function(q){return q.auto;}).length,paper:B.filter(function(q){return q.paper;}).length,juMu:byCat.poem,note:byCat.note,author:byCat.author};})()');
-    check('题库共 231 题 = 照片原题 37 + 课本权威拓展 152 + 老师期末卷 42', bank.total === 231 && bank.workbook === 37 && bank.auto === 152 && bank.paper === 42, bank);
-    check('题型齐全（字词释义48、文学常识10、文言文18、理解性18、期末卷新题型）', bank.byCat.note === 48 && bank.byCat.author === 10 && bank.byCat.wenyan === 18 && bank.byCat.understand === 18 && bank.byCat.vocab === 9 && bank.byCat.reading === 12 && bank.byCat.sentence === 5 && bank.byCat.writing === 1, bank.byCat);
-    check('每个课文/板块都有对应题目（含期末真题卷 42 题）', bank.lessons === 40 && Object.keys(bank.perLesson).length === 40 && bank.perLesson.paper_2026_final === 42 && bank.perLesson.tb4_mujiangyin >= 8, { lessons: bank.lessons, used: Object.keys(bank.perLesson).length, paper: bank.perLesson.paper_2026_final, mujiangyin: bank.perLesson.tb4_mujiangyin });
+    const bank = await evalJS('(function(){var B=jyApp.bank;var byCat={};B.forEach(function(q){byCat[q.cat]=(byCat[q.cat]||0)+1;});var perLesson={};B.forEach(function(q){(q.lessons||[]).forEach(function(l){perLesson[l]=(perLesson[l]||0)+1;});});return {total:B.length,byCat:byCat,perLesson:perLesson,lessons:jyApp.lessons.length,workbook:B.filter(function(q){return !q.auto && !q.paper && !q.round3;}).length,auto:B.filter(function(q){return q.auto;}).length,paper:B.filter(function(q){return q.paper;}).length,round3:B.filter(function(q){return q.round3;}).length,juMu:byCat.poem,note:byCat.note,author:byCat.author};})()');
+    check('题库共 605 题 = 照片原题 37 + 课本权威拓展 152 + 老师期末卷 42 + 期末字词默写第三轮 374', bank.total === 605 && bank.workbook === 37 && bank.auto === 152 && bank.paper === 42 && bank.round3 === 374, bank);
+    check('题型齐全（字词释义48、文学常识10、文言文18、理解性18、看拼音写词语383=期末卷9+默写本374、期末卷新题型）', bank.byCat.note === 48 && bank.byCat.author === 10 && bank.byCat.wenyan === 18 && bank.byCat.understand === 18 && bank.byCat.vocab === 383 && bank.byCat.reading === 12 && bank.byCat.sentence === 5 && bank.byCat.writing === 1, bank.byCat);
+    const wdCounts = ['wd3_u1','wd3_u2','wd3_u3','wd3_u4','wd3_u5','wd3_u6','wd3_u7','wd3_u8'].map(function(k){return bank.perLesson[k] || 0;});
+    check('每个课文/板块都有对应题目（含期末真题卷 42 题、默写本 8 个单元 30/51/44/50/33/50/65/51）', bank.lessons === 48 && Object.keys(bank.perLesson).length === 48 && bank.perLesson.paper_2026_final === 42 && bank.perLesson.tb4_mujiangyin >= 8 && wdCounts.join(',') === '30,51,44,50,33,50,65,51', { lessons: bank.lessons, used: Object.keys(bank.perLesson).length, paper: bank.perLesson.paper_2026_final, mujiangyin: bank.perLesson.tb4_mujiangyin, wdCounts: wdCounts });
     const homeCard = await evalJS('(function(){var c=document.getElementById("cardJy");return {exists:!!c,txt:c?c.innerText.replace(/\\s+/g," "):"",go:!!c&&getComputedStyle(c).display!=="none"};})()');
     check('首页出现「积累与运用专项」入口卡片', homeCard.exists && /积累与运用专项/.test(homeCard.txt), homeCard);
     await shot('jy_01_home');
     await evalJS('document.getElementById("cardJy").click()'); await sleep(350);
     const landing = await evalJS('(function(){var v=document.getElementById("view-jy");return {active:v.classList.contains("active"),hero:document.querySelector(".jy-hero h2").textContent,pills:document.querySelector(".jy-hero-pills").innerText.replace(/\\s+/g," "),quicks:[...document.querySelectorAll("#jyBody [data-jyquick]")].map(function(b){return b.dataset.jyquick+":"+b.querySelector("b").textContent+":"+b.querySelector("small").textContent;}),teacher:!!document.getElementById("jyTeacherPick"),code:!!document.getElementById("jyCodeIn")};})()');
-    check('进入积累与运用首页：显示题库数量与 10 个自练入口', landing.active && /共 231 题/.test(landing.pills) && landing.quicks.length === 10 && landing.teacher && landing.code, landing);
+    check('进入积累与运用首页：显示题库数量与 10 个自练入口', landing.active && /共 605 题/.test(landing.pills) && landing.quicks.length === 10 && landing.teacher && landing.code, landing);
     await shot('jy_02_landing');
 
     /* ---------- 2. 学生自练：判断题 4 题，3 对 1 错，交卷判分 ---------- */
     // 先试一次「随机 10 题」
     await evalJS('document.querySelector("#jyBody [data-jyquick=\\"random\\"]").click()'); await sleep(350);
     const rnd = await evalJS('(function(){var s=jyApp.state.session;return {n:s.ids.length,uniq:new Set(s.ids).size,title:s.title,mode:s.mode};})()');
-    check('点「随机 10 题」从全册 231 题里抽 10 道不重复的题', rnd.n === 10 && rnd.uniq === 10 && /随机练习/.test(rnd.title) && rnd.mode === 'practice', rnd);
+    check('点「随机 10 题」从全册 605 题里抽 10 道不重复的题', rnd.n === 10 && rnd.uniq === 10 && /随机练习/.test(rnd.title) && rnd.mode === 'practice', rnd);
     await evalJS('document.querySelector(".jy-paper-foot .jy-link").click()'); await sleep(250);
     check('空卷返回后回到积累与运用首页', await evalJS('jyApp.state.screen === "landing" && jyApp.state.session === null'), null);
     await evalJS('document.querySelector("#jyBody [data-jyquick=\\"judge\\"]").click()'); await sleep(350);
@@ -115,7 +116,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     check('空卷点返回可回到积累与运用首页', backHome.screen === 'landing' && backHome.active, backHome);
     await evalJS('document.getElementById("jyTeacherPick").click()'); await sleep(300);
     const b0 = await evalJS('(function(){return {role:jyApp.state.builder.role,rows:document.querySelectorAll("#jyQList .jy-qrow").length,lessons:document.querySelectorAll("#jyBody [data-jylesson]").length,types:document.querySelectorAll("#jyTypes [data-jytype]").length,make:!!document.getElementById("jyMakeHw")};})()');
-    check('老师出题面板：不选课文时列出全部 231 题', b0.role === 'teacher' && b0.rows === 231 && b0.lessons === 40 && b0.make, b0);
+    check('老师出题面板：不选课文时列出全部 605 题', b0.role === 'teacher' && b0.rows === 605 && b0.lessons === 48 && b0.make, b0);
     await evalJS('document.querySelector("#jyBody [data-jylesson=\\"tb4_mujiangyin\\"]").click()'); await sleep(250);
     const b1 = await evalJS('(function(){var rows=[...document.querySelectorAll("#jyQList .jy-qrow")];var cats={};rows.forEach(function(r){var b=r.querySelector(".jy-badge");if(b){var t=b.textContent.trim();cats[t]=(cats[t]||0)+1;}});return {rowCount:rows.length,info:document.getElementById("jyPoolInfo").innerText,selected:Object.keys(jyApp.state.builder.checked).length,chipOn:document.querySelector("#jyBody [data-jylesson=\\"tb4_mujiangyin\\"]").classList.contains("on"),cats:cats,expect:jyApp.bank.filter(function(q){return q.lessons.indexOf("tb4_mujiangyin")>=0;}).length};})()');
     check('点选《暮江吟》后只列出该课题（含涉及它的综合题）', b1.chipOn && b1.rowCount === b1.expect && b1.rowCount >= 8 && b1.selected === 0, { rowCount: b1.rowCount, expect: b1.expect, info: b1.info, cats: b1.cats });
