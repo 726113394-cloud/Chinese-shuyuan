@@ -15,10 +15,13 @@
   // 只开放四年级上册
   if (typeof TB_BOOKS !== 'undefined') TB_BOOKS.forEach(function (b) { b.ready = (b.id === 'yw-4a'); });
   var st = { mode: null, right: 0, asked: 0, q: null, step: 0, poemIdx: 0 };
+  var navLevel = 0; // 0 选年级 1 专项菜单 2 专项练习
+  function backLabel(t) { var b = document.querySelector('#view-tb .back-btn'); if (b) b.textContent = t; }
 
   /* ---------- 年级/册次选择 ---------- */
   tbEnter = function () { st.mode = null; showView('tb'); tbRenderBooks(); };
   tbRenderBooks = function () {
+    navLevel = 0; backLabel('← 书院');
     document.getElementById('tbBadge').textContent = '选年级';
     $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>📚 选择年级册次</span><span>人教版 2024 新编版</span></div>' +
       '<p class="q-sub">先选册次；目前四年级上册内容已完整，其余册次内容还在录入。</p><div class="opts" style="grid-template-columns:repeat(2,1fr)">' +
@@ -47,20 +50,20 @@
     ['jy', '📝 积累与运用', '按课文选 · 老师可组卷布置作业 · 共 189 题']
   ];
   function tbCenterMenu() {
+    navLevel = 1; backLabel('← 选年级');
     st.mode = null; document.getElementById('tbBadge').textContent = '四上';
-    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>📚 四年级上册 · 专项练习</span><span>点专项直接开始做题</span></div><p class="q-sub">选择一个专项，进去就是题目；想不起来时提交后再看答案。</p>' +
-      '<div class="opts" style="grid-template-columns:repeat(2,1fr)">' + MODES.map(function (m) { return '<button type="button" class="opt" data-cmode="' + m[0] + '" style="text-align:left;padding:12px 10px"><b>' + m[1] + '</b><small style="display:block;font-size:.74em;font-weight:400;opacity:.8">' + m[2] + '</small></button>'; }).join('') + '</div><div class="next-row"><button type="button" class="btn ghost sm" id="cBackGrade">← 换年级</button></div></div>';
+    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>📚 四年级上册 · 专项练习</span><span>点专项直接开始做题</span></div><p class="q-sub">选择一个专项，进去就是题目；想不起来时提交后再看答案。返回上一级请点左上角的「← 选年级」。</p>' +
+      '<div class="opts" style="grid-template-columns:repeat(2,1fr)">' + MODES.map(function (m) { return '<button type="button" class="opt" data-cmode="' + m[0] + '" style="text-align:left;padding:12px 10px"><b>' + m[1] + '</b><small style="display:block;font-size:.74em;font-weight:400;opacity:.8">' + m[2] + '</small></button>'; }).join('') + '</div></div>';
     $$('#tbBody [data-cmode]').forEach(function (b) { b.addEventListener('click', function () {
       if (b.dataset.cmode === 'jy' && typeof jyEnter === 'function') { st.mode = null; jyEnter(); return; }
       st.mode = b.dataset.cmode; st.q = null; st.step = 0; st.poemIdx = Math.floor(Math.random() * D().poems.length); tbMode();
     }); });
-    $('cBackGrade').addEventListener('click', tbRenderBooks);
   }
   function shell(title, html) {
-    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>' + title + '</span><span>四上 · 答对 ' + st.right + ' / ' + st.asked + '</span></div>' + html + '<div class="next-row" style="margin-top:8px"><button type="button" class="btn ghost sm" id="cMenu">← 换专项</button></div></div>';
-    $('cMenu').onclick = tbCenterMenu;
+    $('tbBody').innerHTML = '<div class="game-card"><div class="game-head"><span>' + title + '</span><span>四上 · 答对 ' + st.right + ' / ' + st.asked + '</span></div>' + html + '</div>';
   }
   function tbMode() {
+    navLevel = 2; backLabel('← 换专项');
     if (st.mode === 'read') cRead();
     else if (st.mode === 'write') cWrite();
     else if (st.mode === 'dict') cDict();
@@ -98,12 +101,13 @@
     if (!st.q) st.q = pick(pool);
     var q = st.q;
     if (q.done) {
-      shell('✍️ 写字', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 笔顺和字形都写对了！' : '❌ 没有写完，正确写法：<b style="font-size:1.4em;font-family:KaiTi,serif">' + esc(q.c) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cWNext">下一题 →</button></div>');
+      var wMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对了！本题查看过答案，不计入答对，多写几遍记住这个字。' : '✅ 笔顺和字形都写对了！') : '❌ 没有写完，正确写法：<b style="font-size:1.4em;font-family:KaiTi,serif">' + esc(q.c) + '</b>（' + esc(q.p) + '）';
+      shell('✍️ 写字', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + wMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cWNext">下一题 →</button></div>');
       $('cWNext').onclick = function () { st.q = null; cWrite(); };
       return;
     }
     shell('✍️ 写字', '<p class="q-title" style="font-size:1.8em;letter-spacing:.08em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个汉字</p>' + cHint(q) + '<div id="cGW"></div>');
-    GridWrite.mount($('cGW'), q.c, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cWrite(); } });
+    GridWrite.mount($('cGW'), q.c, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cWrite(); } });
   }
 
   /* ---------- 听写：听录音，米字格写词语 ---------- */
@@ -112,13 +116,14 @@
     if (!st.q) st.q = pick(ws);
     var q = st.q;
     if (q.done) {
-      shell('🎧 听写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 听写正确！写出的词是：<b>' + esc(q.w) + '</b>' : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cDNext">下一题 →</button></div>');
+      var dMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对啦！本题不计入答对，再听几遍记住它：<b>' + esc(q.w) + '</b>' : '✅ 听写正确！写出的词是：<b>' + esc(q.w) + '</b>') : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）';
+      shell('🎧 听写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + dMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cDNext">下一题 →</button></div>');
       $('cDNext').onclick = function () { st.q = null; cDict(); };
       return;
     }
     shell('🎧 听写', '<p class="q-sub">先点「播放读音」听词语（可反复听），再在米字格里按听到的词语逐字写出来，写完点「检验」。</p><div class="next-row"><button type="button" class="btn primary" id="cDPlay">🔊 播放读音</button></div><div id="cGW"></div>');
     $('cDPlay').onclick = function () { speak(q.w); };
-    GridWrite.mount($('cGW'), q.w, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cDict(); } });
+    GridWrite.mount($('cGW'), q.w, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cDict(); } });
   }
 
   /* ---------- 拼写：看拼音，米字格写词语 ---------- */
@@ -128,12 +133,13 @@
     if (!st.q) st.q = pick(ws);
     var q = st.q;
     if (q.done) {
-      shell('🔤 拼写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 写对了！<b>' + esc(q.w) + '</b>' : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cSNext">下一题 →</button></div>');
+      var sMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对了！本题不计入答对，多写几遍记住它：<b>' + esc(q.w) + '</b>' : '✅ 写对了！<b>' + esc(q.w) + '</b>') : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）';
+      shell('🔤 拼写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + sMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cSNext">下一题 →</button></div>');
       $('cSNext').onclick = function () { st.q = null; cSpell(); };
       return;
     }
     shell('🔤 拼写', '<p class="q-title" style="font-size:1.6em;letter-spacing:.06em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个词语（' + Array.from(q.w).length + ' 个字）</p><div id="cGW"></div>');
-    GridWrite.mount($('cGW'), q.w, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cSpell(); } });
+    GridWrite.mount($('cGW'), q.w, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cSpell(); } });
   }
 
   /* ---------- 填空：米字格手写 ---------- */
@@ -145,12 +151,13 @@
     }
     var q = st.q;
     if (q.done) {
-      shell('🖊️ 填空', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 填空全对！<b>' + esc(q.full) + '</b>' : '❌ 正确原文：<b>' + esc(q.full) + '</b>') + '</div><div class="next-row"><button type="button" class="btn primary" id="cFNext">下一题 →</button></div>');
+      var fMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写对啦！本题不计入答对，正确原文：<b>' + esc(q.full) + '</b>' : '✅ 填空全对！<b>' + esc(q.full) + '</b>') : '❌ 正确原文：<b>' + esc(q.full) + '</b>';
+      shell('🖊️ 填空', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + fMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cFNext">下一题 →</button></div>');
       $('cFNext').onclick = function () { st.q = null; cFill(); };
       return;
     }
     shell('🖊️ 填空', '<span class="pk-tag">' + esc(q.kind) + '</span><p class="q-title" style="font-size:1.3em;line-height:1.8">' + esc(q.q) + '</p><p class="q-sub">在米字格里按笔顺写出横线处的内容' + (q.tip ? '（出自 ' + esc(q.tip) + '）' : '') + '</p><div id="cGW"></div>');
-    GridWrite.mount($('cGW'), q.ans, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cFill(); } });
+    GridWrite.mount($('cGW'), q.ans, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cFill(); } });
   }
 
   /* ---------- 背记：分步遮挡 ---------- */
@@ -180,12 +187,13 @@
     if (!st.q) st.q = { id: p.id, done: false, ok: false };
     var q = st.q;
     if (q.done) {
-      shell('📝 默写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 默写全对！整篇字都按笔顺写完了！' : '❌ 没有写完，再练一遍。') + '</div><div class="next-row"><button type="button" class="btn primary" id="cDtNext">换一篇 →</button></div>');
+      var dtMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写完整篇了！本篇查看过答案，不计入答对、不加星，建议合上提示再完整默写一遍。' : '✅ 默写全对！整篇字都按笔顺写完了！') : '❌ 没有写完，再练一遍。';
+      shell('📝 默写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + dtMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cDtNext">换一篇 →</button></div>');
       $('cDtNext').onclick = function () { st.poemIdx = (st.poemIdx + 1) % D().poems.length; st.q = null; cDictation(); };
       return;
     }
     shell('📝 默写', '<p class="pd-title" style="margin:4px 0">' + esc(p.title) + '　<small>[' + esc(p.dynasty) + '] ' + esc(p.author) + '</small></p><p class="q-sub">' + esc(p.unit) + ' · ' + esc(p.type) + '　在米字格里逐字按笔顺默写全文（共 ' + Array.from(p.lines.join('')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).length + ' 个字）</p><div id="cGW"></div>');
-    GridWrite.mount($('cGW'), p.lines.join(''), { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); addStars(1); } else sfx(false); cDictation(); } });
+    GridWrite.mount($('cGW'), p.lines.join(''), { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) { st.right++; addStars(1); } sfx(true); } else sfx(false); cDictation(); } });
   }
 
   /* ---------- 考试题型（四选一） ---------- */
@@ -208,4 +216,11 @@
     if (!done) $$('#tbBody [data-eq]').forEach(function (b) { b.onclick = function () { EQ.done = true; EQ.chosen = b.dataset.eq; st.asked++; if (EQ.chosen === q.ans) { st.right++; sfx(true); } else sfx(false); cExam(); }; });
     else $('cEqNext').onclick = function () { EQ = null; cExam(); };
   }
+
+  /* 左上角返回键按层级返回：专项练习 → 专项菜单 → 选年级 → 书院 */
+  window.tbBack = function () {
+    if (navLevel >= 2) { st.mode = null; tbCenterMenu(); }
+    else if (navLevel === 1) { tbRenderBooks(); }
+    else { showView('home'); }
+  };
 })();
