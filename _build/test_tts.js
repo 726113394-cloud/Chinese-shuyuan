@@ -60,6 +60,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await send('Page.navigate', { url: 'file:///' + FILE.replace(/\\/g, '/') });
     for (let i = 0; i < 150; i++) { await sleep(100); if (await evalJS('document.readyState') === 'complete') break; }
     await sleep(600);
+    await evalJS('if(window.ywGuide)ywGuide.skip();').catch(function(){});
 
     /* 1. 内嵌音频库完整性：全站 412 条会朗读的文本全部有内置音频（旧 183 + 四上 232），
           其中 12 篇四上古诗文（含旧库里的《题西林壁》）换成老师提供的真人原文朗读录音，其余仍是晓晓 TTS */
