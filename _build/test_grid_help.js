@@ -65,7 +65,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await send('Page.navigate', { url: url });
     for (let i = 0; i < 180; i++) { await sleep(60); if (await evalJS('document.readyState') === 'complete') break; }
     await sleep(350);
-    await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
+    await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
 
     /* 注入笔迹模拟器 & 拦截 GridWrite.mount 以拿到当前题目目标字 */
     await evalJS('(function(){window.__gwStroke=function(root,pts){function c(){return document.querySelector(root+" .gw-c");}function fire(type,p){var el=c();var r=el.getBoundingClientRect();var ev=new PointerEvent(type,{clientX:r.left+p[0]*r.width,clientY:r.top+p[1]*r.height,pointerId:1,bubbles:true,cancelable:true});el.dispatchEvent(ev);}fire("pointerdown",pts[0]);for(var i=1;i<pts.length;i++)fire("pointermove",pts[i]);fire("pointerup",pts[pts.length-1]);};window.__gwOrig=GridWrite.mount;GridWrite.mount=function(el,text,opts){window.__gwLast={text:text,opts:opts};return window.__gwOrig.call(GridWrite,el,text,opts);};window.__gwTrace=function(root,strokes){for(var i=0;i<strokes.length;i++){var pts=strokes[i].map(function(p){return [p[0]/1024,(900-p[1])/1024];});window.__gwStroke(root,pts);} };})()');
