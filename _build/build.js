@@ -6,6 +6,13 @@ const DIR = __dirname;
 const ROOT = path.join(DIR, '..');
 const read = function (f) { return fs.readFileSync(path.join(DIR, f), 'utf8').replace(/^\uFEFF/, ''); };
 
+/* 构建前先做音频覆盖自检：任何会朗读的文本缺内置音频、或音频数据损坏，都不允许产出页面 */
+const audioAudit = require('./check_audio.js').audit();
+if (audioAudit.missing.length || audioAudit.bad.length) {
+  throw new Error('音频覆盖不完整：缺 ' + audioAudit.missing.length + ' 条，损坏 ' + audioAudit.bad.length + ' 条');
+}
+console.log('AUDIO COVERAGE ' + audioAudit.candidateCount + ' 条朗读文本全部有内置示范音（音频库共 ' + audioAudit.bankCount + ' 条 / ' + (audioAudit.totalBytes / 1024 / 1024).toFixed(2) + ' MB）');
+
 const CSS_FILES = ['style.css'];
 const DATA_FILES = ['hanzi_data.js', 'hanzi_4a.js', 'data_pinyin.js', 'data_write.js', 'data_poems.js', 'audio_tts.js', 'data_tb4a.js', 'data_tb_all.js', 'data_pk_roster.js', 'data_jy.js'];
 const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_grid.js', 'app_tb_center.js', 'app_nav.js', 'app_pk.js', 'app_boot.js', 'app_jy.js'];
