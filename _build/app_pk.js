@@ -16,6 +16,9 @@
   var LS_KEY = 'aiPkLocalYwV1';
   var AI_TOOL = 'yw';
   var MAX_Q_RACE = 10, MAX_Q_CARD = 8, Q_MS = 22000, HIT = 20, AI_HIT = 10, HP0 = 100;
+  /* 分身答题节奏：抢答延迟 = max(3200, 档案节奏 d × 3.2 秒 × 0.9~1.2 随机)；
+     个人题卡按字数 = (5400 + 字数 × 2700) × 0.85~1.2，最少 6 秒。给四年级学生留足读题/写字时间。 */
+  var AI_RACE_FACTOR = 3.2, AI_RACE_MIN = 3200, AI_CARD_BASE = 5400, AI_CARD_PER_CHAR = 2700, AI_CARD_MIN = 6000, AI_CARD_MAX = 19000;
   var PK_SND_KEY = 'ywPkSound.v1';
 
   var TIERS = [
@@ -323,10 +326,10 @@
     if (st && st.mode === 'card') {
       var ans = ai.q && ai.q.ans ? String(ai.q.ans) : '';
       var cn = Array.from(ans).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).length || 1;
-      var base = Math.min(19000, 4200 + cn * 2100);
-      return Math.round(Math.max(5200, base * (0.85 + Math.random() * 0.35)));
+      var base = Math.min(AI_CARD_MAX, AI_CARD_BASE + cn * AI_CARD_PER_CHAR);
+      return Math.round(Math.max(AI_CARD_MIN, base * (0.85 + Math.random() * 0.35)));
     }
-    return Math.max(3200, Math.round(d * 1000 * 2.4 * (0.9 + Math.random() * 0.3)));
+    return Math.max(AI_RACE_MIN, Math.round(d * 1000 * AI_RACE_FACTOR * (0.9 + Math.random() * 0.3)));
   }
   function aiPick(ai, q) { if (Math.random() < aiAcc(ai)) return q.ans; if (q.opts) { var w = q.opts.filter(function (o) { return o !== q.ans; }); return pick(w); } return '（答错）'; }
   function aliveOpps(p) { return st.players.filter(function (x) { return x !== p && x.alive; }); }
@@ -686,6 +689,7 @@
   window.ywPk = {
     open: openHome, close: closePk, getSel: function () { return sel; }, getState: function () { return st; },
     getMe: function () { return meStu; }, getRival: function () { return rivalStu; },
+    pace: function () { return { raceFactor: AI_RACE_FACTOR, raceMin: AI_RACE_MIN, cardBase: AI_CARD_BASE, cardPerChar: AI_CARD_PER_CHAR, cardMin: AI_CARD_MIN, cardMax: AI_CARD_MAX }; },
     startBattle: startBattle, finish: finish, exit: exitBattle, recommend: recommendOpponent
   };
 
