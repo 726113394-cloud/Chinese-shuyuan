@@ -240,9 +240,25 @@ function toast(msg, ms) {
   toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2200);
 }
 
+/* ---------- 侧边栏 ---------- */
+function openSidebar() {
+  document.body.classList.add('side-open');
+  const d = $('sideDrawer'), f = $('homeFab');
+  if (d) d.setAttribute('aria-hidden', 'false');
+  if (f) f.setAttribute('aria-expanded', 'true');
+}
+function closeSidebar() {
+  if (!document.body.classList.contains('side-open')) return;
+  document.body.classList.remove('side-open');
+  const d = $('sideDrawer'), f = $('homeFab');
+  if (d) d.setAttribute('aria-hidden', 'true');
+  if (f) f.setAttribute('aria-expanded', 'false');
+}
+
 /* ---------- 导航 ---------- */
 let currentView = 'home';
 function showView(name) {
+  closeSidebar();
   stopSpeak();
   if (currentView === 'pinyin' || currentView === 'write' || currentView === 'poem') {
     if (recState.mr && recState.mr.state === 'recording') { try { recState.mr.stop(); } catch (e) {} }
@@ -273,8 +289,12 @@ function initCore() {
     const g = e.target.closest('[data-go]');
     if (g) { e.preventDefault(); showView(g.dataset.go); }
   });
-  $('homeFab').addEventListener('click', function () { showView('home'); });
-  $('setFab').addEventListener('click', openSettings);
+  $('homeFab').addEventListener('click', openSidebar);
+  $('sideClose').addEventListener('click', closeSidebar);
+  $('sideMask').addEventListener('click', closeSidebar);
+  $('sideHome').addEventListener('click', function () { closeSidebar(); showView('home'); });
+  $('sideSettings').addEventListener('click', function () { closeSidebar(); openSettings(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSidebar(); });
   $('setClose').addEventListener('click', function () { $('setMask').hidden = true; });
   $('setMask').addEventListener('click', function (e) { if (e.target === $('setMask')) $('setMask').hidden = true; });
   $('setSound').addEventListener('click', function (e) {
