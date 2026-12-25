@@ -60,7 +60,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     };
     const url = 'file:///' + FILE.replace(/\\/g, '/');
     const waitReady = async function () { for (let i = 0; i < 180; i++) { await sleep(60); if (await evalJS('document.readyState') === 'complete') break; } await sleep(350); };
-    const skipBoot = async function () { await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(750); };
+    const skipBoot = async function () { await evalJS('(function(){if(window.ywGuide)ywGuide.skip();var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(750); };
 
     await send('Page.enable'); await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
