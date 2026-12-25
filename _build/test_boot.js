@@ -70,6 +70,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     /* ---------- 1. 首次进入（手机竖屏 390x844） ---------- */
     await send('Page.navigate', { url: url });
     for (let i = 0; i < 150; i++) { await sleep(40); if (await evalJS('document.readyState') !== 'loading') break; }
+    await evalJS('if(window.ywGuide)ywGuide.skip();');
     await sleep(120);
     const s1 = await snap();
     check('首次进入显示加载屏 #bootScreen', s1.exists && s1.opacity === '1', s1);
@@ -98,6 +99,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     /* ---------- 2. 二次进入（同一浏览器再次打开） ---------- */
     await send('Page.navigate', { url: url + '?again=1' });
     for (let i = 0; i < 150; i++) { await sleep(40); if (await evalJS('document.readyState') !== 'loading') break; }
+    await evalJS('if(window.ywGuide)ywGuide.skip();');
     await sleep(150);
     const s4 = await snap();
     const s4b = await evalJS('(function(){return {hasSkip:document.documentElement.classList.contains("boot-skip"),lock:document.body.classList.contains("boot-lock"),homeActive:!!document.querySelector("#view-home.active")};})()');
@@ -108,6 +110,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await evalJS('(function(){try{localStorage.removeItem("ywBootSeen.v1")}catch(e){}})()');
     await send('Page.navigate', { url: url + '?skip=1' });
     for (let i = 0; i < 150; i++) { await sleep(30); if (await evalJS('document.readyState') !== 'loading') break; }
+    await evalJS('if(window.ywGuide)ywGuide.skip();');
     await sleep(120);
     const s5 = await snap();
     check('清除记录后重新显示加载屏', s5.exists === true, s5);
@@ -124,6 +127,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await evalJS('(function(){try{localStorage.removeItem("ywBootSeen.v1")}catch(e){}})()');
     await send('Page.navigate', { url: url + '?desk=1' });
     for (let i = 0; i < 150; i++) { await sleep(30); if (await evalJS('document.readyState') !== 'loading') break; }
+    await evalJS('if(window.ywGuide)ywGuide.skip();');
     await sleep(450);
     const s7 = await snap();
     check('桌面视口显示加载屏且图片居中', s7.exists && s7.imgRect && Math.abs((s7.imgRect.x + s7.imgRect.w / 2) - 640) <= 2, s7.imgRect);
