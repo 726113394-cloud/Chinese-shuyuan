@@ -78,59 +78,65 @@
     $('cReadNext').onclick = function () { st.q = pick(pool); cRead(); };
   }
 
-  /* ---------- 写字：看拼音写汉字 ---------- */
+  /* ---------- 写字：米字格手写 ---------- */
   function cWrite() {
     var pool = D().xiezi.reduce(function (a, u) { return a.concat(u.chars); }, []);
     if (!st.q) st.q = pick(pool);
     var q = st.q;
-    shell('✍️ 写字', '<p class="q-title" style="font-size:1.8em;letter-spacing:.08em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，写出这个汉字</p><div class="next-row"><input id="cWIn" type="text" autocomplete="off" placeholder="写汉字" style="font-size:1.6em;width:5em;text-align:center;padding:8px;border:1.5px solid #d8c7a8;border-radius:12px" ' + (q.done ? 'disabled' : '') + '><button type="button" class="btn primary" id="cWGo"' + (q.done ? ' disabled' : '') + '>提交</button>' + (q.done ? '<button type="button" class="btn primary" id="cWNext">下一题 →</button>' : '') + '</div>' + (q.done ? '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 写对了！' : '❌ 正确写法：<b style="font-size:1.4em;font-family:KaiTi,serif">' + esc(q.c) + '</b>（' + esc(q.p) + '）') + '</div>' : ''));
-    function go() { var v = ($('cWIn').value || '').trim(); if (!v) { toast('先写出这个字'); return; } q.done = true; q.ok = v === q.c; q.val = v; st.asked++; if (q.ok) { st.right++; sfx(true); } else sfx(false); cWrite(); }
-    if (!q.done) { $('cWGo').onclick = go; $('cWIn').onkeydown = function (e) { if (e.key === 'Enter') go(); }; }
-    else $('cWNext').onclick = function () { st.q = null; cWrite(); };
+    if (q.done) {
+      shell('✍️ 写字', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 笔顺和字形都写对了！' : '❌ 没有写完，正确写法：<b style="font-size:1.4em;font-family:KaiTi,serif">' + esc(q.c) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cWNext">下一题 →</button></div>');
+      $('cWNext').onclick = function () { st.q = null; cWrite(); };
+      return;
+    }
+    shell('✍️ 写字', '<p class="q-title" style="font-size:1.8em;letter-spacing:.08em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个汉字</p><div id="cGW"></div>');
+    GridWrite.mount($('cGW'), q.c, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cWrite(); } });
   }
 
-  /* ---------- 听写 ---------- */
+  /* ---------- 听写：听录音，米字格写词语 ---------- */
   function cDict() {
     var ws = D().words.length ? D().words : D().shizi.map(function (x) { return { w: x.c, p: x.p }; });
     if (!st.q) st.q = pick(ws);
     var q = st.q;
-    shell('🎧 听写', '<p class="q-sub">点喇叭听词语（可反复听），在下面写出你听到的词语，写完提交对答案。</p><div class="next-row"><button type="button" class="btn primary" id="cDPlay">🔊 播放读音</button><input id="cDIn" type="text" autocomplete="off" placeholder="听到的词语" style="font-size:1.4em;width:7em;text-align:center;padding:8px;border:1.5px solid #d8c7a8;border-radius:12px" ' + (q.done ? 'disabled' : '') + '><button type="button" class="btn primary" id="cDGo"' + (q.done ? ' disabled' : '') + '>提交</button>' + (q.done ? '<button type="button" class="btn primary" id="cDNext">下一题 →</button>' : '') + '</div>' + (q.done ? '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 听写正确！' : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）') + '</div>' : ''));
+    if (q.done) {
+      shell('🎧 听写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 听写正确！写出的词是：<b>' + esc(q.w) + '</b>' : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cDNext">下一题 →</button></div>');
+      $('cDNext').onclick = function () { st.q = null; cDict(); };
+      return;
+    }
+    shell('🎧 听写', '<p class="q-sub">先点「播放读音」听词语（可反复听），再在米字格里按听到的词语逐字写出来，写完点「检验」。</p><div class="next-row"><button type="button" class="btn primary" id="cDPlay">🔊 播放读音</button></div><div id="cGW"></div>');
     $('cDPlay').onclick = function () { speak(q.w); };
-    function go() { var v = ($('cDIn').value || '').trim(); if (!v) { toast('先写出听到的词语'); return; } q.done = true; q.ok = norm(v) === norm(q.w); q.val = v; st.asked++; if (q.ok) { st.right++; sfx(true); } else sfx(false); cDict(); }
-    if (!q.done) { $('cDGo').onclick = go; $('cDIn').onkeydown = function (e) { if (e.key === 'Enter') go(); }; }
-    else $('cDNext').onclick = function () { st.q = null; cDict(); };
+    GridWrite.mount($('cGW'), q.w, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cDict(); } });
   }
 
-  /* ---------- 拼写：看拼音写词语（逐字比对） ---------- */
-  function diffWord(expect, got) {
-    var a = Array.from(norm(expect)), b = Array.from(norm(got)), out = '';
-    for (var i = 0; i < a.length; i++) { var g = b[i] || ''; if (g === a[i]) out += '<span style="color:#2f9e6f">' + esc(a[i]) + '</span>'; else out += '<span style="color:#d9534f;text-decoration:underline">' + esc(a[i]) + '</span><small style="color:#9b8b70">（你写：' + esc(g || '空') + '）</small>'; }
-    if (b.length > a.length) out += '<span style="color:#d9534f">（多写：' + esc(b.slice(a.length).join('')) + '）</span>';
-    return out;
-  }
+  /* ---------- 拼写：看拼音，米字格写词语 ---------- */
   function cSpell() {
     var ws = D().words;
     if (!ws.length) { shell('🔤 拼写', '<p class="q-sub">本册没有词语表，可先练写字。</p>'); return; }
     if (!st.q) st.q = pick(ws);
     var q = st.q;
-    shell('🔤 拼写', '<p class="q-title" style="font-size:1.5em;letter-spacing:.05em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音写词语</p><div class="next-row"><input id="cSIn" type="text" autocomplete="off" placeholder="写出词语" style="font-size:1.4em;width:8em;text-align:center;padding:8px;border:1.5px solid #d8c7a8;border-radius:12px" ' + (q.done ? 'disabled' : '') + '><button type="button" class="btn primary" id="cSGo"' + (q.done ? ' disabled' : '') + '>提交</button>' + (q.done ? '<button type="button" class="btn primary" id="cSNext">下一题 →</button>' : '') + '</div>' + (q.done ? '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show" style="display:block">' + (q.ok ? '✅ 拼写正确！' : '❌ 正确写法：' + diffWord(q.w, q.val) + '<div style="margin-top:4px">正确答案：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）</div>') + '</div>' : ''));
-    function go() { var v = ($('cSIn').value || '').trim(); if (!v) { toast('先写出词语'); return; } q.done = true; q.val = v; q.ok = norm(v) === norm(q.w); st.asked++; if (q.ok) { st.right++; sfx(true); } else sfx(false); cSpell(); }
-    if (!q.done) { $('cSGo').onclick = go; $('cSIn').onkeydown = function (e) { if (e.key === 'Enter') go(); }; }
-    else $('cSNext').onclick = function () { st.q = null; cSpell(); };
+    if (q.done) {
+      shell('🔤 拼写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 写对了！<b>' + esc(q.w) + '</b>' : '❌ 正确写法：<b>' + esc(q.w) + '</b>（' + esc(q.p) + '）') + '</div><div class="next-row"><button type="button" class="btn primary" id="cSNext">下一题 →</button></div>');
+      $('cSNext').onclick = function () { st.q = null; cSpell(); };
+      return;
+    }
+    shell('🔤 拼写', '<p class="q-title" style="font-size:1.6em;letter-spacing:.06em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个词语（' + Array.from(q.w).length + ' 个字）</p><div id="cGW"></div>');
+    GridWrite.mount($('cGW'), q.w, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cSpell(); } });
   }
 
-  /* ---------- 填空：日积月累 / 古诗接句 ---------- */
+  /* ---------- 填空：米字格手写 ---------- */
   function cFill() {
     if (!st.q) {
       var kind = Math.random() < 0.5 ? 'rj' : 'poem', it;
       if (kind === 'rj') { var items = D().riji.reduce(function (a, g) { return a.concat(g.items.filter(function (x) { return x.t.indexOf('，') > 0; }).map(function (x) { return { t: x.t, src: x.src, cat: g.kind }; })); }, []); it = pick(items); var k = it.t.indexOf('，'); st.q = { kind: '填空', q: it.t.slice(0, k + 1) + '＿＿＿＿', ans: it.t.slice(k + 1), full: it.t, tip: it.src || '' }; }
-      else { var pairs = []; D().poems.forEach(function (p) { q2: for (var i = 1; i < p.lines.length; i++) pairs.push({ prev: p.lines[i - 1], ans: p.lines[i], t: p.title }); }); var pr = pick(pairs); st.q = { kind: '古诗接句', q: pr.prev + '＿＿＿＿', ans: pr.ans, full: pr.prev + pr.ans, tip: '《' + pr.t + '》' }; }
+      else { var pairs = []; D().poems.forEach(function (p) { for (var i = 1; i < p.lines.length; i++) pairs.push({ prev: p.lines[i - 1], ans: p.lines[i], t: p.title }); }); var pr = pick(pairs); st.q = { kind: '古诗接句', q: pr.prev + '＿＿＿＿', ans: pr.ans, full: pr.prev + pr.ans, tip: '《' + pr.t + '》' }; }
     }
     var q = st.q;
-    shell('🖊️ 填空', '<span class="pk-tag">' + esc(q.kind) + '</span><p class="q-title" style="font-size:1.3em;line-height:1.8">' + esc(q.q) + '</p><p class="q-sub">补出横线处的内容' + (q.tip ? '（出自 ' + esc(q.tip) + '）' : '') + '</p><div class="next-row"><input id="cFIn" type="text" autocomplete="off" placeholder="写出答案" style="font-size:1.15em;min-width:13em;padding:8px;border:1.5px solid #d8c7a8;border-radius:12px" ' + (q.done ? 'disabled' : '') + '><button type="button" class="btn primary" id="cFGo"' + (q.done ? ' disabled' : '') + '>提交</button>' + (q.done ? '<button type="button" class="btn primary" id="cFNext">下一题 →</button>' : '') + '</div>' + (q.done ? '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show" style="display:block">' + (q.ok ? '✅ 填空正确！' : '❌ 正确原文：<b>' + esc(q.full) + '</b>') + '</div>' : ''));
-    function go() { var v = ($('cFIn').value || '').trim(); if (!v) { toast('先写出答案'); return; } q.done = true; q.ok = norm(v) === norm(q.ans) || norm(v) === norm(q.full); st.asked++; if (q.ok) { st.right++; sfx(true); } else sfx(false); cFill(); }
-    if (!q.done) { $('cFGo').onclick = go; $('cFIn').onkeydown = function (e) { if (e.key === 'Enter') go(); }; }
-    else $('cFNext').onclick = function () { st.q = null; cFill(); };
+    if (q.done) {
+      shell('🖊️ 填空', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 填空全对！<b>' + esc(q.full) + '</b>' : '❌ 正确原文：<b>' + esc(q.full) + '</b>') + '</div><div class="next-row"><button type="button" class="btn primary" id="cFNext">下一题 →</button></div>');
+      $('cFNext').onclick = function () { st.q = null; cFill(); };
+      return;
+    }
+    shell('🖊️ 填空', '<span class="pk-tag">' + esc(q.kind) + '</span><p class="q-title" style="font-size:1.3em;line-height:1.8">' + esc(q.q) + '</p><p class="q-sub">在米字格里按笔顺写出横线处的内容' + (q.tip ? '（出自 ' + esc(q.tip) + '）' : '') + '</p><div id="cGW"></div>');
+    GridWrite.mount($('cGW'), q.ans, { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); } else sfx(false); cFill(); } });
   }
 
   /* ---------- 背记：分步遮挡 ---------- */
@@ -153,20 +159,19 @@
     $('cMemNext').onclick = function () { st.poemIdx++; st.step = 0; cMem(); };
   }
 
-  /* ---------- 默写 ---------- */
+  /* ---------- 默写：整篇米字格手写 ---------- */
   function cDictation() {
     var p = D().poems[st.poemIdx % D().poems.length];
-    shell('📝 默写', '<p class="pd-title" style="margin:4px 0">' + esc(p.title) + '　<small>[' + esc(p.dynasty) + '] ' + esc(p.author) + '</small></p><p class="q-sub">' + esc(p.unit) + ' · ' + esc(p.type) + '　请按原文默写全文（标点可不打，字要写对）</p><textarea id="cDtIn" rows="' + Math.min(6, Math.max(2, p.lines.length)) + '" placeholder="在这里默写" style="width:100%;font-size:1.25em;line-height:1.8;padding:8px;border:1px solid #d8c7a8;border-radius:10px;box-sizing:border-box;font-family:KaiTi,STKaiti,serif"></textarea><div class="next-row"><button type="button" class="btn primary" id="cDtGo">提交默写</button><button type="button" class="btn ghost" id="cDtSwap">换一篇</button></div><div id="cDtOut"></div>');
-    $('cDtSwap').onclick = function () { st.poemIdx = (st.poemIdx + 1) % D().poems.length; cDictation(); };
-    $('cDtGo').onclick = function () {
-      var got = $('cDtIn').value || '', expect = norm(p.lines.join('')), g = norm(got), a = Array.from(expect), b = Array.from(g), html = '', bad = 0;
-      if (!g) { toast('先默写再提交'); return; }
-      for (var i = 0; i < a.length; i++) { var ch = b[i] || ''; if (ch === a[i]) html += '<span style="color:#2f9e6f">' + esc(a[i]) + '</span>'; else { bad++; html += '<span style="color:#d9534f;border-bottom:2px solid #d9534f">' + esc(a[i]) + '</span>'; } }
-      if (b.length > a.length) { bad += b.length - a.length; html += '<span style="color:#d9534f">（多写 ' + esc(b.slice(a.length).join('')) + '）</span>'; }
-      var ok = bad === 0; st.asked++; if (ok) { st.right++; sfx(true); addStars(1); } else sfx(false);
-      $('cDtOut').innerHTML = '<div class="feedback ' + (ok ? 'ok' : 'no') + ' show" style="display:block;margin-top:8px">' + (ok ? '✅ 默写全对！一字不差！' : '❌ 还有 ' + bad + ' 处错误，红色的字要重点练：') + '<div style="font-size:1.25em;line-height:1.9;margin-top:6px;font-family:KaiTi,STKaiti,serif">' + html + '</div></div>';
-      if (!ok) $('cDtOut').insertAdjacentHTML('beforeend', '<div class="next-row"><button type="button" class="btn ghost sm" id="cDtSee">看正确原文</button></div>'), $('cDtSee').onclick = function () { $('cDtOut').insertAdjacentHTML('beforeend', '<div style="margin-top:6px;font-family:KaiTi,serif;font-size:1.15em">' + esc(p.lines.join('')) + '</div>'); };
-    };
+    if (st.q && st.q.id !== p.id) st.q = null;
+    if (!st.q) st.q = { id: p.id, done: false, ok: false };
+    var q = st.q;
+    if (q.done) {
+      shell('📝 默写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + (q.ok ? '✅ 默写全对！整篇字都按笔顺写完了！' : '❌ 没有写完，再练一遍。') + '</div><div class="next-row"><button type="button" class="btn primary" id="cDtNext">换一篇 →</button></div>');
+      $('cDtNext').onclick = function () { st.poemIdx = (st.poemIdx + 1) % D().poems.length; st.q = null; cDictation(); };
+      return;
+    }
+    shell('📝 默写', '<p class="pd-title" style="margin:4px 0">' + esc(p.title) + '　<small>[' + esc(p.dynasty) + '] ' + esc(p.author) + '</small></p><p class="q-sub">' + esc(p.unit) + ' · ' + esc(p.type) + '　在米字格里逐字按笔顺默写全文（共 ' + Array.from(p.lines.join('')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).length + ' 个字）</p><div id="cGW"></div>');
+    GridWrite.mount($('cGW'), p.lines.join(''), { onDone: function (ok) { q.done = true; q.ok = ok; st.asked++; if (ok) { st.right++; sfx(true); addStars(1); } else sfx(false); cDictation(); } });
   }
 
   /* ---------- 考试题型（四选一） ---------- */
