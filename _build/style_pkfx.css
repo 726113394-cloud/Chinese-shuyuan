@@ -1,0 +1,161 @@
+/* 语文站台 · PKFX 攻击/受击特效 + 血条动效（原样移植自英语站台 / 数学思维闯关共用引擎） */
+/* ===== PKFX:BEGIN 攻击/受击特效 + 血条动效 =====
+   三件武器各一套完整动作（老师原话）：
+     剑刃劈砍  A 面板升起一柄剑 → 劈到 B 面板 → 面板碎裂 → 掉血 → 恢复平静
+               多人：A 处出现一柄大剑 → 横扫全场 → 每个受击者面板依次碎裂
+     法杖唤雷  法杖从 A 面板升起 → 杖顶聚光 → 雷从天上劈到每个受击者面板
+     箭矢射击  单人：瞄准受击者射出一箭；多人：先朝天一箭，再逐支落到各自面板
+   层级 935：压在各工具的 PK 面板之上、结算弹窗之下。全部只动 transform/opacity，不碰布局。 */
+.pkfx-fx { position: fixed; inset: 0; z-index: 935; pointer-events: none; overflow: hidden; }
+.pkfx-item { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+/* ---- 武器本体：剑 / 法杖 / 箭 ---- */
+.pkfx-wp { filter: drop-shadow(0 8px 16px rgba(30, 16, 60, .45)) drop-shadow(0 0 12px rgba(255, 255, 255, .55)); }
+/* 挥砍时拖出的剑气：一道从右上到左下的白刃光 */
+.pkfx-blade { margin: -55px 0 0 -55px; width: 110px; height: 110px; border-radius: 50%;
+  mix-blend-mode: screen;
+  background: conic-gradient(from 210deg, transparent 0deg, rgba(255,255,255,.82) 34deg,
+    rgba(180,215,255,.42) 62deg, transparent 96deg);
+  animation: pkfxBlade .42s cubic-bezier(.2,.9,.3,1) forwards; }
+@keyframes pkfxBlade {
+  0% { opacity: 0; transform: scale(.5) rotate(-24deg); }
+  26% { opacity: 1; transform: scale(1.05) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.32) rotate(16deg); }
+}
+/* 横扫：一圈炸开的光环，撑满教室大屏 */
+.pkfx-sweep { margin: -100px 0 0 -100px; width: 200px; height: 200px; border-radius: 50%;
+  border: 6px solid rgba(255, 255, 255, .82);
+  mix-blend-mode: screen;
+  box-shadow: 0 0 34px rgba(150, 190, 255, .8), inset 0 0 22px rgba(255, 255, 255, .6);
+  animation: pkfxSweep .8s cubic-bezier(.18,.8,.3,1) forwards; }
+@keyframes pkfxSweep {
+  0% { opacity: 0; transform: scale(.2) rotate(0deg); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.2) rotate(60deg); }
+}
+/* ---- 面板碎裂：暗缝 + 白高光，从中心放射（不溢出面板） ---- */
+.pkfx-crack { position: absolute; pointer-events: none;
+  animation: pkfxCrack .95s ease-out forwards; }
+@keyframes pkfxCrack {
+  0% { opacity: 0; transform: scale(1.06); }
+  14% { opacity: 1; transform: scale(1); }
+  62% { opacity: .8; }
+  100% { opacity: 0; transform: scale(1.01); }
+}
+/* 命中白光 */
+.pkfx-flash { width: var(--fw2, 210px); height: var(--fw2, 210px);
+  margin: calc(var(--fw2, 210px) / -2) 0 0 calc(var(--fw2, 210px) / -2);
+  border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.86), rgba(255,150,140,.48) 38%, rgba(160,140,255,.26) 62%, transparent 74%);
+  animation: pkfxFlash .38s ease-out forwards; }
+@keyframes pkfxFlash { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.25); } }
+/* 冲击环：一圈白边炸开 */
+.pkfx-ring { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  border: 7px solid rgba(255, 255, 255, .95);
+  box-shadow: 0 0 30px rgba(255, 110, 110, .95), inset 0 0 20px rgba(255, 255, 255, .7);
+  animation: pkfxRing .55s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes pkfxRing {
+  0% { opacity: 1; transform: scale(.28); }
+  70% { opacity: .85; }
+  100% { opacity: 0; transform: scale(2); }
+}
+/* 屏幕边缘红闪：整块 PK 面板“被撞了一下” */
+.pkfx-vignette { position: fixed; inset: 0; z-index: 934; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 90, 90, 0) 52%, rgba(226, 32, 32, .26) 100%);
+  animation: pkfxVignette .55s ease-out forwards; }
+@keyframes pkfxVignette { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
+/* 雷劈下来的电光 */
+.pkfx-bolt { overflow: visible; }
+.pkfx-bolt path { fill: none; stroke-linecap: round; stroke-linejoin: round;
+  animation: pkfxBoltIn .26s ease-out forwards; }
+@keyframes pkfxBoltIn {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: .92; }
+}
+/* 掉血数字：特大号 + 白描边 + 随机歪一点 */
+.pkfx-dmg { margin: -24px 0 0 -50px; width: 100px; text-align: center;
+  font-size: 46px; line-height: 1.05; font-weight: 900; color: #fff;
+  text-shadow:
+    0 0 2px #8C1F1F, 0 0 4px #8C1F1F, 0 0 18px #E63A3A,
+    0 0 34px rgba(230, 58, 58, .75), 0 3px 0 #8C1F1F;
+  animation: pkfxDmg 1.05s cubic-bezier(.2,.9,.3,1) forwards; transform-origin: 50% 60%; }
+/* 吸血回血数字（绿色，和掉血区分开） */
+.pkfx-heal { margin: -22px 0 0 -50px; width: 100px; text-align: center;
+  font-size: 40px; line-height: 1.05; font-weight: 900; color: #fff;
+  text-shadow:
+    0 0 2px #12603A, 0 0 4px #1E7A44, 0 0 18px #2EA55A,
+    0 0 32px rgba(46, 165, 90, .7), 0 3px 0 #12603A;
+  animation: pkfxDmg 1.05s cubic-bezier(.2,.9,.3,1) forwards; transform-origin: 50% 60%; }
+@keyframes pkfxDmg {
+  0% { opacity: 0; transform: translateY(6px) scale(.6); }
+  22% { opacity: 1; transform: translateY(-10px) scale(1.22); }
+  60% { opacity: 1; transform: translateY(-26px) scale(1); }
+  100% { opacity: 0; transform: translateY(-48px) scale(.95); }
+}
+/* 被打的那一格抖一下（幅度加大，后排也看得出来） */
+.pk-hit-shake { animation: pkfxHitShake .46s ease-in-out; }
+@keyframes pkfxHitShake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  14% { transform: translate(-9px, 3px) rotate(-.9deg); }
+  32% { transform: translate(9px, -3px) rotate(.9deg); }
+  50% { transform: translate(-7px, 2px) rotate(-.6deg); }
+  68% { transform: translate(7px, -1px) rotate(.5deg); }
+  84% { transform: translate(-3px, 1px) rotate(-.2deg); }
+}
+/* ---- 血条三件套：充能 / 受伤 / 死亡震颤 ---- */
+.pkfx-bar { position: relative; overflow: hidden; }
+.pkfx-bar > i { transition: width .55s cubic-bezier(.22,1,.36,1); }
+.pkfx-bar.pkfx-hit { animation: pkfxBarShake .48s ease-in-out; }
+.pkfx-bar.pkfx-hit > i { animation: pkfxBarFlash .48s ease-out; }
+@keyframes pkfxBarShake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-6px); }
+  42% { transform: translateX(6px); }
+  66% { transform: translateX(-4px); }
+  86% { transform: translateX(2px); }
+}
+@keyframes pkfxBarFlash {
+  0% { filter: brightness(3.2) saturate(2.6); }
+  35% { filter: brightness(2.1) saturate(2); }
+  100% { filter: none; }
+}
+/* 吸血回血：血条亮一下绿光（涨血本身走宽度过渡） */
+.pkfx-bar.pkfx-gain > i { animation: pkfxBarGain .5s ease-out; }
+@keyframes pkfxBarGain {
+  0% { filter: brightness(1.9) saturate(1.8) hue-rotate(-12deg); }
+  60% { filter: brightness(1.35) saturate(1.3) hue-rotate(-6deg); }
+  100% { filter: none; }
+}
+.pkfx-hero.pkfx-dying { animation: pkfxDeath .85s cubic-bezier(.22,1,.36,1); }
+@keyframes pkfxDeath {
+  0% { transform: translate(0, 0) rotate(0); }
+  12% { transform: translate(-7px, 2px) rotate(-1.1deg); }
+  26% { transform: translate(7px, -2px) rotate(1.1deg); }
+  40% { transform: translate(-5px, 1px) rotate(-.7deg); }
+  55% { transform: translate(5px, -1px) rotate(.7deg); }
+  70% { transform: translate(-3px, 0) rotate(-.35deg); }
+  85% { transform: translate(3px, 0) rotate(.2deg); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pkfx-fx { display: none; }
+  .pkfx-bar > i { transition: none; }
+  .pkfx-bar.pkfx-hit, .pkfx-bar.pkfx-gain > i, .pkfx-hero.pkfx-dying, .pk-hit-shake { animation: none; }
+  .pkfx-vignette { display: none; }
+}
+/* ---- 🪶 降级攻击（画质 = 低）----
+   只两层：一条细光带 + 一个小闪点。**不写 filter / blur / mix-blend 叠层**（那几样最贵），
+   动画也只有 opacity 一个属性，配合 transform 的 rotate（由 JS 内联给）。 */
+.pkfx-lite-streak { height: 6px; border-radius: 999px; pointer-events: none;
+  margin: -3px 0 0 0; transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.92) 52%, rgba(170,215,255,.35) 100%);
+  animation: pkfxLiteStreak .22s ease-out forwards; }
+@keyframes pkfxLiteStreak {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.pkfx-flash.lite { --fw2: 120px; animation-duration: .22s; }
+.pkfx-dmg.lite { animation-duration: .8s; }
+
+/* ===== PKFX:END ===== */
