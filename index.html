@@ -1071,7 +1071,7 @@ body.side-open .side-drawer{transform:none;visibility:visible}
         <button type="button" data-v="off">关</button>
       </div>
     </div>
-    <div class="set-note">朗读使用内置的普通话示范音（晓晓），不联网也能听；录音跟读需要允许使用麦克风。</div>
+    <div class="set-note">朗读全部使用内置的普通话示范音（晓晓），不调用浏览器自带语音、不联网也能听；录音跟读需要允许使用麦克风。</div>
     <div class="set-btns">
       <button class="btn ghost" id="setClose" type="button">关闭</button>
       <button class="btn soft-red" id="setReset" type="button">重置全部记录</button>
@@ -2762,45 +2762,65 @@ function sfx(ok) {
   } catch (e) {}
 }
 
-/* ---------- 朗读（内置示范音：普通话晓晓预生成 mp3；缺条目时回退本机语音） ---------- */
-let voicesCache = [];
-function loadVoices() { try { voicesCache = window.speechSynthesis.getVoices() || []; } catch (e) {} }
-if ('speechSynthesis' in window) {
-  loadVoices();
-  try { window.speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {}
+/* ---------- 朗读（只播放内置普通话示范音 mp3，不调用浏览器自带语音） ---------- */
+let speechAlias = null;
+function normalizeSpeechText(text) {
+  return String(text == null ? '' : text)
+    .replace(/[\s\u3000]/g, '')
+    .replace(/[，。！？；：、“”‘’（）()《》〈〉—…·,.!?;:'"\-_＿]/g, '');
+}
+function getSpeechAlias() {
+  if (speechAlias) return speechAlias;
+  speechAlias = {};
+  if (typeof TTS_BANK === 'undefined') return speechAlias;
+  const seen = {};
+  Object.keys(TTS_BANK).forEach(function (key) {
+    const norm = normalizeSpeechText(key);
+    if (!norm) return;
+    if (seen[norm] === undefined) seen[norm] = key;
+    else seen[norm] = null; // 归一化后有歧义的不做别名映射
+  });
+  Object.keys(seen).forEach(function (norm) { if (seen[norm]) speechAlias[norm] = seen[norm]; });
+  return speechAlias;
+}
+function speechBankKey(text) {
+  if (typeof TTS_BANK === 'undefined') return null;
+  const raw = String(text == null ? '' : text);
+  if (Object.prototype.hasOwnProperty.call(TTS_BANK, raw) && TTS_BANK[raw]) return raw;
+  const norm = normalizeSpeechText(raw);
+  if (!norm) return null;
+  const alias = getSpeechAlias();
+  return (alias && alias[norm]) || null;
 }
 function stopSpeak() {
-  try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
   const au = $('ttsAudio');
   if (au) { try { au.pause(); } catch (e) {} }
 }
 function speakWithBank(text) {
-  if (typeof TTS_BANK === 'undefined' || !TTS_BANK[text]) return false;
+  const key = speechBankKey(text);
+  if (!key) return false;
   const au = $('ttsAudio');
   if (!au) return false;
   try {
     au.pause();
-    au.src = 'data:audio/mpeg;base64,' + TTS_BANK[text];
+    au.src = 'data:audio/mpeg;base64,' + TTS_BANK[key];
     try { au.currentTime = 0; } catch (e) {}
     const p = au.play();
-    if (p && p.catch) p.catch(function () { toast('再点一下就能听到朗读'); });
+    if (p && p.catch) p.catch(function (err) { if (!err || err.name !== 'AbortError') toast('再点一下就能听到朗读'); });
     return true;
   } catch (e) { return false; }
 }
 function speak(text) {
   if (!text) return;
   stopSpeak();
-  if (speakWithBank(text)) return;
-  if (!('speechSynthesis' in window)) { toast('这台设备不能语音朗读，可以请老师带读'); return; }
-  try {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-CN'; u.rate = 0.72; u.pitch = 1.02;
-    if (!voicesCache.length) loadVoices();
-    const v = voicesCache.find(function (x) { return /zh[-_]?CN|cmn[-_]?Hans/i.test(x.lang || ''); }) ||
-              voicesCache.find(function (x) { return /^zh|cmn/i.test(x.lang || ''); });
-    if (v) u.voice = v;
-    window.speechSynthesis.speak(u);
-  } catch (e) { toast('朗读失败，可以请老师带读'); }
+  const key = speechBankKey(text);
+  if (!key) {
+    try { (window.__ttsMissing = window.__ttsMissing || []).push(String(text)); } catch (e) {}
+    toast('这段内容暂无内置示范音，可以请老师带读', 2600);
+    return;
+  }
+  if (speakWithBank(key)) return;
+  toast('内置示范音播放失败，请再点一次', 2400);
 }
 
 /* ---------- 录音跟读 / 背诵录音（MediaRecorder） ---------- */
