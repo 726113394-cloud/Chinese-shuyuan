@@ -11,7 +11,7 @@ function uniq(arr) { const out = []; arr.forEach(function (x) { if (out.indexOf(
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 
 const STORE_KEY = 'ywState.v1';
-const DEFAULT_STATE = { stars: 0, review: [], pyRead: {}, writeDone: {}, poemProg: {}, sound: true };
+const DEFAULT_STATE = { stars: 0, review: [], pyRead: {}, writeDone: {}, poemProg: {}, sound: true, motion: 2, render: 0 };
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
@@ -298,7 +298,7 @@ let resetArm = 0;
 function paintSoundSeg() {
   $$('#setSound button').forEach(function (b) { b.classList.toggle('on', (b.dataset.v === 'on') === !!state.sound); });
 }
-function openSettings() { $('setMask').hidden = false; paintSoundSeg(); }
+function openSettings() { $('setMask').hidden = false; paintSoundSeg(); if (window.ywFx && window.ywFx.paintSettings) window.ywFx.paintSettings(); }
 function resetAllModules() {
   if (typeof pyReset === 'function') pyReset();
   if (typeof wrReset === 'function') wrReset();
@@ -330,7 +330,7 @@ function initCore() {
     }
     resetArm = 0; b.textContent = '重置全部记录';
     state = JSON.parse(JSON.stringify(DEFAULT_STATE)); saveState();
-    resetAllModules(); refreshBadges(); $('setMask').hidden = true;
+    resetAllModules(); refreshBadges(); if (window.ywFx && window.ywFx.apply) window.ywFx.apply(); $('setMask').hidden = true;
     showView('home'); toast('已重置全部记录');
   });
 }
