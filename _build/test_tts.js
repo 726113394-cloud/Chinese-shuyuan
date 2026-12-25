@@ -18,6 +18,7 @@ function getJSON(p) {
   });
 }
 const phrases = JSON.parse(fs.readFileSync(path.join(DIR, 'tts_phrases.json'), 'utf8'));
+const realManifest = JSON.parse(fs.readFileSync(path.join(DIR, 'tts_real', 'manifest.json'), 'utf8'));
 let fails = 0;
 function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + name + (extra ? ' :: ' + JSON.stringify(extra) : '')); } else { console.log('PASS ' + name); } }
 
@@ -60,21 +61,27 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     for (let i = 0; i < 150; i++) { await sleep(100); if (await evalJS('document.readyState') === 'complete') break; }
     await sleep(600);
 
-    /* 1. 内嵌音频库完整性：全站 412 条会朗读的文本全部有内置音频（旧 183 + 四上 232），且数据完好 */
+    /* 1. 内嵌音频库完整性：全站 412 条会朗读的文本全部有内置音频（旧 183 + 四上 232），
+          其中 12 篇四上古诗文（含旧库里的《题西林壁》）换成老师提供的真人原文朗读录音，其余仍是晓晓 TTS */
     const audit = require('./check_audio.js').audit();
+    const realItems = realManifest.items;
+    const realByText = {}; realItems.forEach(function (it) { realByText[it.text] = it; });
+    check('真人原文朗读录音 12 篇（四上 10 首古诗 + 2 篇文言文），转码文件齐全', realItems.length === 12 && realItems.every(function (it) { return fs.existsSync(path.join(DIR, it.file)); }), realItems.map(function (it) { return it.title; }));
     const bankInfo = await evalJS('(function(){var ks=Object.keys(TTS_BANK);var bad=[];return {count:ks.length,keys:ks};})()');
     check('音频库 412 条 = 412 条可朗读文本，无遗漏', bankInfo.count === 412 && audit.candidateCount === 412 && audit.missing.length === 0 && audit.bad.length === 0, { bank: bankInfo.count, candidates: audit.candidateCount, missing: audit.missing.length, bad: audit.bad.length });
     const missing = phrases.filter(function (p) { return bankInfo.keys.indexOf(p.text) < 0; });
     check('every phrase present in TTS_BANK', missing.length === 0, missing.map(function (p) { return p.id + ':' + p.text; }));
-    let bytesOk = 0;
+    let bytesOk = 0, oldRealOk = 0, oldRealTotal = 0;
     for (const p of phrases) {
       const b64 = await evalJS('TTS_BANK[' + JSON.stringify(p.text) + ']');
+      const got = Buffer.from(b64, 'base64');
+      if (realByText[p.text]) { oldRealTotal++; const real = fs.readFileSync(path.join(DIR, realByText[p.text].file)); if (got.equals(real)) oldRealOk++; continue; }
       const file = fs.readFileSync(path.join(DIR, 'tts_mp3', p.id + '.mp3'));
-      if (Buffer.from(b64, 'base64').equals(file)) bytesOk++;
+      if (got.equals(file)) bytesOk++;
     }
-    check('all embedded mp3 bytes identical to source files (old 183)', bytesOk === phrases.length, { bytesOk: bytesOk });
-    // 四上 232 条：解码后应与 tts_mp3_4a/t000..t231.mp3 逐字节相同
-    let f4Ok = 0, f4Total = 0;
+    check('旧库 183 条：182 条与晓晓 TTS 源文件逐字节相同，1 条《题西林壁》为真人朗读', bytesOk === phrases.length - oldRealTotal && oldRealTotal === 1 && oldRealOk === 1, { bytesOk: bytesOk, oldRealTotal: oldRealTotal, oldRealOk: oldRealOk });
+    // 四上 232 条：220 条与 tts_mp3_4a/t000..t231.mp3 逐字节相同；12 条古诗文与 tts_real/<id>.mp3 逐字节相同
+    let f4Ok = 0, f4Total = 0, f4RealOk = 0, f4RealTotal = 0;
     const tbSrc = fs.readFileSync(path.join(DIR, 'data_tb4a.js'), 'utf8').replace(/^\uFEFF/, '');
     const tbD = JSON.parse(tbSrc.slice(tbSrc.indexOf('const TB4A = ') + 'const TB4A = '.length, tbSrc.lastIndexOf(';')));
     const seq = [];
@@ -83,10 +90,14 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     for (let i = 0; i < seq.length; i++) {
       f4Total++;
       const b64 = await evalJS('TTS_BANK[' + JSON.stringify(seq[i]) + ']');
+      const got = Buffer.from(b64, 'base64');
+      if (realByText[seq[i]]) { f4RealTotal++; const real = fs.readFileSync(path.join(DIR, realByText[seq[i]].file)); if (got.equals(real)) f4RealOk++; continue; }
       const file = fs.readFileSync(path.join(DIR, 'tts_mp3_4a', 't' + String(i).padStart(3, '0') + '.mp3'));
-      if (Buffer.from(b64, 'base64').equals(file)) f4Ok++;
+      if (got.equals(file)) f4Ok++;
     }
-    check('all 四上 232 embedded mp3 bytes identical to source files', f4Ok === 232 && f4Total === 232, { f4Ok: f4Ok, f4Total: f4Total });
+    check('四上 232 条：220 条为晓晓 TTS、12 条古诗文为真人原文朗读，全部逐字节一致', f4Ok === 220 && f4Total === 232 && f4RealTotal === 12 && f4RealOk === 12, { f4Ok: f4Ok, f4Total: f4Total, f4RealTotal: f4RealTotal, f4RealOk: f4RealOk });
+    const realLenOk = realItems.every(function (it) { return it.duration > 25 && it.bytes > 200000 && it.bytes < 400000; });
+    check('真人朗读录音都是 28～44 秒的完整原文版（含篇名与作者）', realLenOk && Math.min.apply(null, realItems.map(function (it) { return it.duration; })) >= 28 && Math.max.apply(null, realItems.map(function (it) { return it.duration; })) <= 45, realItems.map(function (it) { return it.title + ':' + it.duration + 's'; }));
 
     /* 2. 安装探针：统计是否走了旧的系统语音（speechSynthesis） */
     await evalJS('window.__ssUsed=0; if(window.speechSynthesis){var __orig=window.speechSynthesis.speak.bind(window.speechSynthesis); window.speechSynthesis.speak=function(u){window.__ssUsed++; try{__orig(u);}catch(e){}};}');
@@ -156,7 +167,16 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await evalJS('document.querySelector("#tbBody [data-cmode=\\"mem\\"]").click()'); await sleep(400);
     await evalJS('document.getElementById("cMemSpeak").click()'); await sleep(550);
     const tbMem = await audioState();
-    check('四上背记「听示范」整篇播放内置音频', tbMem.hasSrc && tbMem.ssUsed === 0 && tbMem.duration > 4 && !tbMem.paused && tbMem.currentTime > 0.05, tbMem);
+    const tbMemTitle = await evalJS('document.querySelector("#tbBody .pd-title") ? document.querySelector("#tbBody .pd-title").innerText.replace(/\\s+/g, " ") : ""');
+    const tbMemReal = realItems.filter(function (it) { return Math.abs(tbMem.duration - it.duration) < 0.9 && tbMemTitle.indexOf(it.title) >= 0; });
+    check('四上背记「听示范」播放真人原文朗读（' + (tbMemReal[0] ? tbMemReal[0].title + '，约 ' + tbMemReal[0].duration + ' 秒' : '未匹配') + '）', tbMem.hasSrc && tbMem.ssUsed === 0 && tbMemReal.length === 1 && !tbMem.paused && tbMem.currentTime > 0.05, { got: tbMem.duration, title: tbMemTitle, srcLen: tbMem.srcLen });
+    await evalJS('showView("home")'); await sleep(150);
+
+    /* 7b. 旧库与四上共用的《题西林壁》：诗词朗读也换成真人原文录音 */
+    const realTi = realByText[realItems.filter(function (it) { return it.title === '题西林壁'; })[0].text];
+    await evalJS('speak(' + JSON.stringify(realTi.text) + ')'); await sleep(550);
+    const realSp = await audioState();
+    check('《题西林壁》真人朗读：约 ' + realTi.duration + ' 秒，进度在走', realSp.hasSrc && realSp.ssUsed === 0 && Math.abs(realSp.duration - realTi.duration) < 0.9 && !realSp.paused && realSp.currentTime > 0.05, { got: realSp.duration, want: realTi.duration, cur: realSp.currentTime });
     await evalJS('showView("home")'); await sleep(150);
 
     /* 8. 标点/空格变体（例如旧复习记录里的文本）也能命中内置音频库 */
