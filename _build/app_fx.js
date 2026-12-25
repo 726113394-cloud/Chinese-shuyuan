@@ -7,6 +7,8 @@
                                 FS_GLASS 圆角 SDF 凸透镜折射 + 色散 + 菲涅尔亮边）
    最高级的场景底图与玻璃都由站台自己的数据生成：标题、模块卡片、
    POEMS 里的诗词竖排、九宫格印章等真实内容，DOM 文字始终留在最上层保持清晰。
+   ★ 液态玻璃只做「按需静态折射」：与「网页液态玻璃」工程定稿一致，不跑逐帧实时循环，
+     静止时不再重绘；只在切换页面、滚动、窗口/字体/布局变化时请求单帧重绘。
    ============================================================ */
 'use strict';
 (function () {
@@ -16,13 +18,13 @@
   var MOTION_NOTES = [
     '关闭：不播放过渡与装饰动效，适合容易分心或需要省电的时候；按钮、答题、判分照常可用。',
     '简约：只保留最轻的淡入和按压反馈，不加任何装饰动效。',
-    '标准（默认）：卡片错峰入场、按钮涟漪、进度条流光、答对答错回弹、印章呼吸光晕。',
-    '丰富：在标准之上，加国风氛围粒子、卡片随鼠标 3D 倾斜、循环扫光、答对与高分礼花。'
+    '标准（默认）：卡片错峰入场、标签选中时液态选片轻滑、按钮涟漪、进度条流光、答对答错回弹、印章呼吸光晕。',
+    '丰富：在标准之上，加液态玻璃网页同款动效——选中胶囊拉伸成液态镜片的弹簧滑行、页面液体滑入，以及国风氛围粒子、卡片随鼠标 3D 倾斜、循环扫光、答对与高分礼花。'
   ];
   var RENDER_NOTES = [
     '标准：原来的暖纸底色，稳定省电，所有设备都流畅。',
     '高级：晨光流彩动态背景 + 首页玻璃卡片与悬浮控件（纯 CSS 磨砂，不依赖 WebGL，旧电脑也跑得动）。',
-    '液态玻璃：正在准备 WebGL2 液态折射…'
+    '液态玻璃：正在准备 WebGL2 按需折射…'
   ];
   var KAI = '"KaiTi","STKaiti","Kaiti SC","楷体","Noto Serif CJK SC",serif';
 
@@ -494,11 +496,7 @@ void main() {
     GL.ready = true; GL.contextLost = false; GL.failed = false;
     if (!resizeGlass()) return false;
     if (!GL.ready) return false;
-    if (!GL.timer) GL.timer = setInterval(function () {
-      if (!GL.active || !GL.ready || GL.contextLost || document.hidden) return;
-      measureShapes();
-      if (GL.shapesDirty && effMotion() < 2) kick();
-    }, 380);
+    /* 不再创建任何定时器 / 逐帧循环：玻璃是静态画面，由事件按需调用 kick() 单帧重绘 */
     return true;
   }
 
@@ -664,36 +662,22 @@ void main() {
     try { GL.glErr = gl.getError(); } catch (e) {}
   }
 
-  /* ---------- 循环：动效 ≥2 逐帧推进时间；0/1 只按需单帧重绘 ---------- */
-  function schedule() {
+  /* ---------- 按需单帧重绘（禁止逐帧实时刷新）----------
+     与「网页液态玻璃」工程定稿的 live=false 一致：GL.time 永远停在 0，
+     不推进时间、不挂常驻 rAF、不挂定时器。kick() 只在有事发生时请求一帧：
+     切换页面/标签、滚动、窗口或字体/布局变化；画完这一帧就停，静止时零重绘。 */
+  function kick() {
     if (!GL.ready || !GL.active || GL.contextLost) return;
     if (GL.raf) return;
-    GL.raf = requestAnimationFrame(loopGlass);
+    GL.raf = requestAnimationFrame(renderOnDemand);
   }
-  function kick() { schedule(); }
-  function loopGlass(ts) {
+  function renderOnDemand() {
     GL.raf = 0;
     if (!GL.ready || !GL.active || GL.contextLost || !GL.gl) return;
-    if (document.hidden) { GL.lastTs = 0; return; }
-    var eff = effMotion();
-    if (eff >= 2) {
-      var minDt = GL.software ? (eff >= 3 ? 48 : 66) : (eff >= 3 ? 15 : 32);
-      if (!GL.lastDraw || ts - GL.lastDraw >= minDt) {
-        var dt = GL.lastTs ? Math.min(0.06, Math.max(0, (ts - GL.lastTs) / 1000)) : 0;
-        GL.lastTs = ts;
-        GL.time += dt * (eff >= 3 ? 1.0 : 0.62);
-        if (!GL.lastMeasure || ts - GL.lastMeasure > 240) { measureShapes(); GL.lastMeasure = ts; }
-        renderGlass();
-        GL.frames++;
-        GL.lastDraw = ts;
-      }
-      schedule();
-    } else {
-      GL.lastTs = 0;
-      measureShapes();
-      renderGlass();
-      GL.frames++;
-    }
+    if (document.hidden) return;
+    measureShapes();
+    renderGlass();
+    GL.frames++;
   }
 
   /* ============================================================
@@ -947,9 +931,31 @@ void main() {
           }
         }
       }
-      if (GL.ready && GL.active) { GL.lastMeasure = 0; GL.shapeSig = ''; if (effMotion() < 2) kick(); }
+      /* 按需重绘：只有页面内容/类名/布局真的变了才请求一帧；液态选片自己的镜片节点与动画类不算 */
+      if (GL.ready && GL.active) {
+        var relevant = false;
+        for (var mi = 0; mi < muts.length && !relevant; mi++) {
+          var mu = muts[mi];
+          if (mu.type === 'attributes') {
+            var mt = mu.target;
+            if (mt && mt.classList && (mt.classList.contains('lg-pill-lens') || mt.classList.contains('lg-pill-moving'))) continue;
+            relevant = true;
+          } else if (mu.type === 'childList') {
+            var lists = [mu.addedNodes, mu.removedNodes];
+            for (var li = 0; li < lists.length && !relevant; li++) {
+              for (var ni = 0; ni < lists[li].length; ni++) {
+                var node = lists[li][ni];
+                if (node && node.nodeType === 1) {
+                  if (!node.classList || !node.classList.contains('lg-pill-lens')) { relevant = true; break; }
+                }
+              }
+            }
+          }
+        }
+        if (relevant) kick();
+      }
     });
-    try { mo.observe(app, { childList: true, subtree: true }); } catch (e) {}
+    try { mo.observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); } catch (e) {}
   }
 
   /* ============================================================
@@ -958,7 +964,7 @@ void main() {
   function glassNote() {
     if (render !== 2) return RENDER_NOTES[render] || RENDER_NOTES[0];
     if (document.body && document.body.classList.contains('lg-on')) {
-      return '液态玻璃：WebGL2 实时折射（套用「网页液态玻璃」工程的着色器与光学配方），逐帧渲染更耗电，旧电脑建议用「高级」。' + (GL.software ? '当前检测到软件渲染，已自动降低内部清晰度与帧率。' : '');
+      return '液态玻璃：WebGL2 按需折射（套用「网页液态玻璃」工程的着色器与光学配方）。不逐帧刷新——只在切换页面、滚动、窗口或布局变化时重绘一次，静止时不耗电。' + (GL.software ? '当前检测到软件渲染，已自动降低内部清晰度。' : '');
     }
     if (GL.failed) return '液态玻璃：这台设备暂时用不了（' + (GL.error || 'WebGL2 不可用') + '），已自动退回「高级」渲染，其余功能不受影响。';
     return RENDER_NOTES[2];
@@ -1010,6 +1016,7 @@ void main() {
     syncGlass();
     syncAmbient();
     paintSettings();
+    if (window.ywGlassMotion && window.ywGlassMotion.sync) window.ywGlassMotion.sync();
     if (GL.ready && GL.active) { GL.lastMeasure = 0; measureShapes(); kick(); }
   }
   function setMotion(v) {
@@ -1042,12 +1049,11 @@ void main() {
   }
   function onScroll() {
     if (!GL.ready || !GL.active) return;
-    GL.lastMeasure = 0;
-    if (effMotion() < 2) { measureShapes(); if (GL.shapesDirty) kick(); }
+    kick();
   }
   function onVis() {
     if (document.hidden) return;
-    if (GL.ready && GL.active) { GL.lastTs = 0; GL.lastDraw = 0; GL.lastMeasure = 0; kick(); }
+    if (GL.ready && GL.active) kick();
     if (AMB.on && !AMB.raf) { AMB.last = 0; AMB.raf = requestAnimationFrame(ambientTick); }
   }
 
@@ -1065,6 +1071,10 @@ void main() {
     window.addEventListener('orientationchange', onResize);
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVis);
+    /* 入场/切换动画结束、位置稳定后，按需补画一帧让玻璃贴合最终位置 */
+    document.addEventListener('animationend', function (e) {
+      if (GL.ready && GL.active && e.target && e.target.closest && e.target.closest('#app')) kick();
+    }, true);
     if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
       document.fonts.ready.then(function () { if (GL.ready) { paintSceneText(); kick(); } }).catch(function () {});
     }
@@ -1077,6 +1087,7 @@ void main() {
       glass: {
         ready: GL.ready, failed: GL.failed, active: GL.active, error: GL.error, backend: GL.backend, software: GL.software,
         scale: GL.scale, width: GL.W, height: GL.H, cssW: GL.cssW, cssH: GL.cssH,
+        mode: 'on-demand', realtime: false, timer: GL.timer, rafPending: !!GL.raf,
         time: Math.round(GL.time * 1000) / 1000, frames: GL.frames, renderCount: GL.renderCount, glErr: GL.glErr,
         shapes: GL.shapes.map(function (s) { return { kind: s.kind, x: s.x, y: s.y, w: s.w, h: s.h, bevel: s.bevel, tint: s.tint, tinted: s.tinted }; })
       },
