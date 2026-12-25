@@ -14,7 +14,7 @@ if (audioAudit.missing.length || audioAudit.bad.length) {
 console.log('AUDIO COVERAGE ' + audioAudit.candidateCount + ' 条朗读文本全部有内置示范音（音频库共 ' + audioAudit.bankCount + ' 条 / ' + (audioAudit.totalBytes / 1024 / 1024).toFixed(2) + ' MB）');
 
 const CSS_FILES = ['style.css'];
-const DATA_FILES = ['hanzi_data.js', 'hanzi_4a.js', 'data_pinyin.js', 'data_write.js', 'data_poems.js', 'audio_tts.js', 'data_tb4a.js', 'data_tb_all.js', 'data_pk_roster.js', 'data_final2026.js', 'data_jy.js'];
+const DATA_FILES = ['hanzi_data.js', 'hanzi_4a.js', 'data_pinyin.js', 'data_write.js', 'data_poems.js', 'audio_tts.js', 'data_tb4a.js', 'data_tb_all.js', 'data_pk_roster.js', 'data_final2026.js', 'data_words3.js', 'data_jy.js'];
 const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_grid.js', 'app_tb_center.js', 'app_nav.js', 'app_pk.js', 'app_boot.js', 'app_jy.js'];
 
 let template = read('template.html');
