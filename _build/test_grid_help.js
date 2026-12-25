@@ -1,6 +1,7 @@
 /* 米字格「多次写不出 → 出示答案照笔顺描」验收（无头 Edge + CDP，模拟 pointer 笔迹）
    覆盖：写字模式写错 3 次 → 自动出现答案字与橙色笔顺 → 不照着描会被拒绝 → 照笔顺描完并通过 →
-        本题标记看过答案、不计答对；下一题一次写对仍正常计答对。 */
+        本题标记看过答案、不计答对；下一题一次写对仍正常计答对。
+   笔迹模拟坐标：楷书数据 (x,y) 在米字格中的位置为 (x/1024, (900-y)/1024)，与写字台笔顺跟写同一 900 基线。 */
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -67,7 +68,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await evalJS('(function(){var b=document.getElementById("bootScreen"); if(b) b.click();})()'); await sleep(800);
 
     /* 注入笔迹模拟器 & 拦截 GridWrite.mount 以拿到当前题目目标字 */
-    await evalJS('(function(){window.__gwStroke=function(root,pts){function c(){return document.querySelector(root+" .gw-c");}function fire(type,p){var el=c();var r=el.getBoundingClientRect();var ev=new PointerEvent(type,{clientX:r.left+p[0]*r.width,clientY:r.top+p[1]*r.height,pointerId:1,bubbles:true,cancelable:true});el.dispatchEvent(ev);}fire("pointerdown",pts[0]);for(var i=1;i<pts.length;i++)fire("pointermove",pts[i]);fire("pointerup",pts[pts.length-1]);};window.__gwOrig=GridWrite.mount;GridWrite.mount=function(el,text,opts){window.__gwLast={text:text,opts:opts};return window.__gwOrig.call(GridWrite,el,text,opts);};window.__gwTrace=function(root,strokes){for(var i=0;i<strokes.length;i++){var pts=strokes[i].map(function(p){return [p[0]/1024,1-p[1]/1024];});window.__gwStroke(root,pts);} };})()');
+    await evalJS('(function(){window.__gwStroke=function(root,pts){function c(){return document.querySelector(root+" .gw-c");}function fire(type,p){var el=c();var r=el.getBoundingClientRect();var ev=new PointerEvent(type,{clientX:r.left+p[0]*r.width,clientY:r.top+p[1]*r.height,pointerId:1,bubbles:true,cancelable:true});el.dispatchEvent(ev);}fire("pointerdown",pts[0]);for(var i=1;i<pts.length;i++)fire("pointermove",pts[i]);fire("pointerup",pts[pts.length-1]);};window.__gwOrig=GridWrite.mount;GridWrite.mount=function(el,text,opts){window.__gwLast={text:text,opts:opts};return window.__gwOrig.call(GridWrite,el,text,opts);};window.__gwTrace=function(root,strokes){for(var i=0;i<strokes.length;i++){var pts=strokes[i].map(function(p){return [p[0]/1024,(900-p[1])/1024];});window.__gwStroke(root,pts);} };})()');
     await evalJS('tbEnter()'); await sleep(300);
     await evalJS('document.querySelector("#tbBody [data-tbbook=\\"yw-4a\\"]").click()'); await sleep(300);
     await evalJS('document.querySelector("#tbBody [data-cmode=\\"write\\"]").click()'); await sleep(500);
