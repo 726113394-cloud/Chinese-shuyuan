@@ -19,8 +19,20 @@
     <div class="boot-hint">轻点任意处跳过</div>
   </div>
 </div>
-<button class="home-fab" id="homeFab" type="button" title="回到书院" aria-label="回到书院">📖</button>
-<button class="set-fab" id="setFab" type="button" title="设置" aria-label="设置">⚙️</button>
+<button class="home-fab" id="homeFab" type="button" title="打开菜单" aria-label="打开菜单" aria-controls="sideDrawer" aria-expanded="false">📖</button>
+<div class="side-mask" id="sideMask" aria-hidden="true"></div>
+<aside class="side-drawer" id="sideDrawer" aria-label="书院菜单" aria-hidden="true">
+  <div class="side-head">
+    <div class="side-seal" aria-hidden="true">语</div>
+    <div class="side-title"><b>语文小书院</b><small>拼音 · 写字 · 古诗文</small></div>
+    <button class="side-close" id="sideClose" type="button" aria-label="关闭菜单">✕</button>
+  </div>
+  <nav class="side-nav" aria-label="快捷入口">
+    <button class="side-item side-home" id="sideHome" type="button"><span class="side-ico">🏠</span><span class="side-txt"><b>返回书院</b><small>回到首页，重新选模块</small></span><span class="side-arrow">→</span></button>
+    <button class="side-item" id="sideSettings" type="button"><span class="side-ico">⚙️</span><span class="side-txt"><b>设置</b><small>音效开关 · 重置全部记录</small></span><span class="side-arrow">→</span></button>
+  </nav>
+  <div class="side-foot">📱 可以离线使用；进度只保存在这台设备的浏览器里。</div>
+</aside>
 
 <main id="app">
 
