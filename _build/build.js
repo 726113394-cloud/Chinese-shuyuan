@@ -8,7 +8,7 @@ const read = function (f) { return fs.readFileSync(path.join(DIR, f), 'utf8').re
 
 const CSS_FILES = ['style.css'];
 const DATA_FILES = ['hanzi_data.js', 'data_pinyin.js', 'data_write.js', 'data_poems.js', 'audio_tts.js', 'data_tb4a.js', 'data_tb_all.js', 'data_pk_roster.js'];
-const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_tb_center.js', 'app_pk.js'];
+const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_tb_center.js', 'app_nav.js', 'app_pk.js'];
 
 let template = read('template.html');
 const css = CSS_FILES.map(read).join('\n');
