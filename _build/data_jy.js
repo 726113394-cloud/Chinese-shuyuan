@@ -14,6 +14,10 @@ const JY_CATS = [
   { id: 'note', name: '字词释义', icon: '🔤' },
   { id: 'author', name: '文学常识', icon: '🖋️' },
   { id: 'text', name: '课文内容', icon: '📚' },
+  { id: 'vocab', name: '看拼音写词语', icon: '✍️' },
+  { id: 'sentence', name: '句子练习', icon: '✏️' },
+  { id: 'reading', name: '阅读理解', icon: '📖' },
+  { id: 'writing', name: '习作', icon: '📝' },
   { id: 'choice', name: '选择题', icon: '🔘' },
   { id: 'judge', name: '判断题', icon: '✅' }
 ];
@@ -23,7 +27,8 @@ const JY_GROUPS = [
   { id: 'wenyan', name: '文言文', icon: '📖' },
   { id: 'riji', name: '日积月累', icon: '🗂️' },
   { id: 'text', name: '课文内容', icon: '📚' },
-  { id: 'skill', name: '语文园地 · 方法', icon: '🧭' }
+  { id: 'skill', name: '语文园地 · 方法', icon: '🧭' },
+  { id: 'paper', name: '期末真题卷', icon: '📄' }
 ];
 
 const JY_LESSONS = [
@@ -69,7 +74,9 @@ const JY_LESSONS = [
   { id: 's_wenti', name: '阅读策略·提问', group: 'skill' },
   { id: 's_xieshi', name: '习作·写一件事', group: 'skill' },
   { id: 's_guancha', name: '习作·观察日记', group: 'skill' },
-  { id: 's_pizhu', name: '阅读方法·作批注', group: 'skill' }
+  { id: 's_pizhu', name: '阅读方法·作批注', group: 'skill' },
+
+  { id: 'paper_2026_final', name: '2026四上期末综合情境卷', group: 'paper' }
 ];
 
 /* ---------- 照片原题（《积累与运用专项》第 79—82 页） ---------- */
@@ -593,4 +600,5 @@ function jyBuildAuto() {
   return out;
 }
 
-const JY_BANK = JY_WORKBOOK.concat(JY_EXTRA, jyBuildAuto());
+/* 老师提供的 2026 期末综合情境卷（data_final2026.js）排在最后，前 189 题顺序保持不变以兼容旧作业码 */
+const JY_BANK = JY_WORKBOOK.concat(JY_EXTRA, jyBuildAuto(), (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []));
