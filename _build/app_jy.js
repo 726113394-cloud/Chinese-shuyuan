@@ -46,6 +46,51 @@
 
   var st = { screen: 'landing', builder: null, session: null, lastHw: null, backArm: 0 };
 
+  /* ---------- 老师出题密码门（仅本次打开有效，刷新/重开需重新输入） ---------- */
+  var TEACHER_PIN = '2456';
+  var teacherUnlocked = false, pinOpen = false, pinEntry = '', pinPending = null;
+  function paintPin() {
+    $$('#tPinDots i').forEach(function (dot, i) { dot.classList.toggle('on', i < pinEntry.length); });
+    var ok = $('tPinOk'); if (ok) ok.disabled = pinEntry.length !== 4;
+  }
+  function pinError(msg) {
+    var e = $('tPinErr');
+    if (e) { e.textContent = msg || ''; e.classList.toggle('show', !!msg); }
+    if (msg) {
+      var m = document.querySelector('.tpin-modal');
+      if (m) { m.classList.remove('tpin-shake'); void m.offsetWidth; m.classList.add('tpin-shake'); }
+    }
+  }
+  function openTeacherGate(onOk) {
+    var mask = $('tPinMask'); if (!mask) return;
+    pinPending = typeof onOk === 'function' ? onOk : null;
+    pinEntry = ''; pinOpen = true; pinError(''); mask.hidden = false; paintPin();
+    try { var first = document.querySelector('#tPinPad [data-pinkey="1"]'); if (first && first.focus) first.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function closeTeacherGate() {
+    var mask = $('tPinMask'); if (mask) mask.hidden = true;
+    pinOpen = false; pinEntry = ''; pinPending = null; pinError(''); paintPin();
+  }
+  function addPinDigit(d) { if (!pinOpen || pinEntry.length >= 4) return; pinEntry += String(d); pinError(''); paintPin(); }
+  function delPinDigit() { if (!pinOpen || !pinEntry.length) return; pinEntry = pinEntry.slice(0, -1); pinError(''); paintPin(); }
+  function submitTeacherPin() {
+    if (!pinOpen) return;
+    if (pinEntry.length !== 4) { pinError('请输入 4 位数字密码'); return; }
+    if (pinEntry !== TEACHER_PIN) { pinError('密码不对，请再试一次'); pinEntry = ''; paintPin(); return; }
+    var cb = pinPending;
+    teacherUnlocked = true;
+    var mask = $('tPinMask'); if (mask) mask.hidden = true;
+    pinOpen = false; pinEntry = ''; pinPending = null; pinError(''); paintPin();
+    if (cb) cb();
+  }
+  function onPinKey(e) {
+    if (!pinOpen) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeTeacherGate(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); submitTeacherPin(); return; }
+    if (e.key === 'Backspace') { e.preventDefault(); delPinDigit(); return; }
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); addPinDigit(e.key); }
+  }
+
   /* ---------- 作答方式：键盘输入 / 米字格书写 ---------- */
   var INPUT_PREF_KEY = 'jyInputMode.v1';
   function loadInputMode() { try { return localStorage.getItem(INPUT_PREF_KEY) === 'grid' ? 'grid' : 'keyboard'; } catch (e) { return 'keyboard'; } }
@@ -137,7 +182,7 @@
      首页（模块入口）
      ============================================================ */
   function landing() {
-    st.screen = 'landing'; st.session = null; st.lastHw = null;
+    st.screen = 'landing'; st.session = null; st.builder = null; st.lastHw = null;
     var back = $('jyBack'); if (back) back.textContent = '← 书院';
     var badge = $('jyBadge'); if (badge) badge.textContent = '四上';
     var quick = [
@@ -242,6 +287,10 @@
      老师出题 / 学生自选：选课文 → 勾题目 → 开始练习 / 生成作业
      ============================================================ */
   function openBuilder(role, preselectLesson) {
+    if (role === 'teacher' && !teacherUnlocked) {
+      openTeacherGate(function () { openBuilder('teacher', preselectLesson); });
+      return;
+    }
     st.screen = 'builder'; st.lastHw = null;
     var pre = {};
     if (Array.isArray(preselectLesson)) preselectLesson.forEach(function (l) { pre[l] = true; });
@@ -848,6 +897,8 @@
     if (h.indexOf('hw=') < 0) return false;
     var res = decodeCode(h);
     if (res.error) { toast(res.error, 3600); return true; }
+    /* 作业链接是学生点开就要答题的入口：如果引导正好开着，先无痕收起，别挡住作业 */
+    if (window.ywGuide && typeof window.ywGuide.dismissForLink === 'function') { try { window.ywGuide.dismissForLink(); } catch (e) {} }
     openHomework(res.ids, res.code);
     return true;
   }
@@ -855,6 +906,20 @@
   function initJy() {
     var card = $('cardJy'); if (card) card.addEventListener('click', function () { jyEnter(); });
     var back = $('jyBack'); if (back) back.addEventListener('click', onBack);
+    var pad = $('tPinPad');
+    if (pad) pad.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var k = b.getAttribute('data-pinkey');
+      if (k != null) { addPinDigit(k); return; }
+      var act = b.getAttribute('data-pinact');
+      if (act === 'del') delPinDigit();
+      else if (act === 'clear') { pinEntry = ''; pinError(''); paintPin(); }
+    });
+    if ($('tPinOk')) $('tPinOk').addEventListener('click', submitTeacherPin);
+    if ($('tPinCancel')) $('tPinCancel').addEventListener('click', closeTeacherGate);
+    var pinMask = $('tPinMask'); if (pinMask) pinMask.addEventListener('click', function (e) { if (e.target === pinMask) closeTeacherGate(); });
+    document.addEventListener('keydown', onPinKey);
+    paintPin();
     handleHash();
     window.addEventListener('hashchange', function () { handleHash(); });
   }
@@ -870,7 +935,10 @@
     encodeIds: encodeIds, decodeCode: decodeCode,
     state: st, landing: landing, openBuilder: openBuilder, startSession: startSession,
     openHomework: openHomework, startWordUnit: startWordUnit, startAllWords: startAllWords, printPaper: printPaper,
-    setInputMode: setJyInputMode, getInputMode: loadInputMode
+    setInputMode: setJyInputMode, getInputMode: loadInputMode,
+    unlockTeacher: function (pin) { if (String(pin) === TEACHER_PIN) { teacherUnlocked = true; return true; } return false; },
+    lockTeacher: function () { teacherUnlocked = false; },
+    isTeacherUnlocked: function () { return teacherUnlocked; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initJy); else initJy();
 })();
