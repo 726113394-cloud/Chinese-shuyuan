@@ -16,9 +16,13 @@
   var LS_KEY = 'aiPkLocalYwV1';
   var AI_TOOL = 'yw';
   var MAX_Q_RACE = 10, MAX_Q_CARD = 8, Q_MS = 22000, HIT = 20, AI_HIT = 10, HP0 = 100;
-  /* 分身答题节奏：抢答延迟 = max(3200, 档案节奏 d × 3.2 秒 × 0.9~1.2 随机)；
-     个人题卡按字数 = (5400 + 字数 × 2700) × 0.85~1.2，最少 6 秒。给四年级学生留足读题/写字时间。 */
-  var AI_RACE_FACTOR = 3.2, AI_RACE_MIN = 3200, AI_CARD_BASE = 5400, AI_CARD_PER_CHAR = 2700, AI_CARD_MIN = 6000, AI_CARD_MAX = 19000;
+  /* 个人题卡书写防捷径：连错满 5 次才出示正确笔顺，且必须从头完整描 2 遍才能确认；
+     看过答案描完仍可出招，但攻击力削弱到 0.5~1 倍（按描红失误次数递减，每错一次 −0.1 倍） */
+  var PK_CARD_HELP_AFTER = 5, PK_CARD_TRACE_PASSES = 2, PK_HELPED_BASE_MULT = 0.9, PK_HELPED_MIN_MULT = 0.5, PK_HELPED_MISS_STEP = 0.1;
+  /* 分身答题节奏（略加强版）：抢答延迟 = max(3200, 档案节奏 d × 3.0 秒 × 0.9~1.2 随机)；
+     个人题卡按字数 = (5100 + 字数 × 2550) × 0.85~1.2，最少 6 秒。仍给四年级学生留足读题/写字时间。 */
+  var AI_RACE_FACTOR = 3.0, AI_RACE_MIN = 3200, AI_CARD_BASE = 5100, AI_CARD_PER_CHAR = 2550, AI_CARD_MIN = 6000, AI_CARD_MAX = 19000;
+  var AI_ACC_FACTOR = 0.74, AI_ACC_MIN = 0.28, AI_ACC_MAX = 0.68;
   var PK_SND_KEY = 'ywPkSound.v1';
 
   var TIERS = [
@@ -48,7 +52,7 @@
     return null;
   }
   function qLimit(mode) { return mode === 'card' ? MAX_Q_CARD : MAX_Q_RACE; }
-  function aiAccOf(stu) { var p = Number(stu && stu.p) || 0.6; return Math.max(0.25, Math.min(0.65, p * 0.7)); }
+  function aiAccOf(stu) { var p = Number(stu && stu.p) || 0.6; return Math.max(AI_ACC_MIN, Math.min(AI_ACC_MAX, p * AI_ACC_FACTOR)); }
   function effMotion() { try { return (window.ywFx && ywFx.getState) ? ywFx.getState().effectiveMotion : 2; } catch (e) { return 2; } }
 
   /* ============================================================
@@ -431,11 +435,12 @@
     return target;
   }
   function aiAttackTarget(attacker) {
+    /* 分身答对后一定出手打学生（只要学生还活着）；以前多人赛有 28% 会打另一个分身，
+       学生只看到分身“答对”却没掉血，像是没攻击。现在不再随机转移目标 */
     var meP = st.players[0];
+    if (meP && meP.alive) return meP;
     var others = st.players.filter(function (x) { return x !== attacker && x.id !== 'me' && x.alive; });
-    if (meP && meP.alive && (!others.length || Math.random() < 0.72)) return meP;
-    if (others.length) return pick(others);
-    return (meP && meP.alive) ? meP : null;
+    return others.length ? pick(others) : null;
   }
 
   /* --- 倒计时 / 进度条 --- */
@@ -546,7 +551,7 @@
     setCardProgress();
     var answerArea;
     if (q.type === 'write') {
-      answerArea = '<div id="pkGrid"></div><p class="pkb-writehint">在米字格里按笔顺写出答案，写完点「检验」；答对出招攻击对手 ' + HIT + ' 血。写错 3 次会出示答案，照着笔顺描出来也算完成。分身也在慢慢写，不用急～</p>';
+      answerArea = '<div id="pkGrid"></div><p class="pkb-writehint">在米字格里按笔顺写出答案，写完点「检验」；答对出招攻击对手 ' + HIT + ' 血。连错满 ' + PK_CARD_HELP_AFTER + ' 次会出示正确笔顺，要照着从头完整描 ' + PK_CARD_TRACE_PASSES + ' 遍才能确认；看过答案完成也会出招，但攻击力会削弱到 ' + PK_HELPED_MIN_MULT + '～' + PK_HELPED_BASE_MULT + ' 倍（描得越准越高）。分身也在慢慢写，不用急～</p>';
     } else {
       answerArea = '<div class="pkb-opts">' + q.opts.map(function (o) { return '<button type="button" class="pk-opt" data-cardopt="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
     }
@@ -556,12 +561,12 @@
     area.innerHTML = '<div class="pkb-qcard"><div class="pkb-qtop"><span class="pkb-cat">' + esc(q.cat) + '</span><span class="pkb-sub">' + esc(q.sub || '') + '</span></div><div class="pkb-q">' + q.q + '</div>' + hintHtml + answerArea + '<div id="pkCardFb"></div></div>';
     paintHud(); updateLog();
     if (q.type === 'write') {
-      if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok, text, info) { if (!st || st.over) return; cardAnswer(q.ans, !!(info && info.helped)); } });
+      if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { helpAfter: PK_CARD_HELP_AFTER, guidedPasses: PK_CARD_TRACE_PASSES, onDone: function (ok, text, info) { if (!st || st.over) return; cardAnswer(q.ans, !!(info && info.helped), info); } });
     } else {
       $$('#pkBox [data-cardopt]').forEach(function (b) { b.onclick = function () { cardAnswer(b.dataset.cardopt, false); }; });
     }
   }
-  function cardAnswer(opt, helped) {
+  function cardAnswer(opt, helped, info) {
     if (!st || st.over) return;
     var q = st.q, m = st.players[0];
     var isRight = (q.type === 'write') ? (norm(opt) === norm(q.ans)) : (opt === q.ans);
@@ -570,10 +575,23 @@
     st.qNo++;
     var msg;
     if (isRight) {
-      m.right++; var tgt = aliveOpps(m)[0]; attack(m, tgt, HIT);
-      if (helped) st.log.push('📖 看了答案照着笔顺写出来了');
+      m.right++; var tgt = aliveOpps(m)[0];
+      var dmg = HIT, helpedNow = !!helped, mult = 1, miss = 0;
+      if (helpedNow) {
+        /* 看答案后必须完整描两遍；攻击削弱：一次到位 0.9 倍，每描偏一次 −0.1 倍，最低 0.5 倍 */
+        miss = Math.max(0, Number(info && info.traceMisses) || 0);
+        mult = Math.max(PK_HELPED_MIN_MULT, Math.min(1, PK_HELPED_BASE_MULT - miss * PK_HELPED_MISS_STEP));
+        dmg = Math.max(1, Math.round(HIT * mult));
+        m.helped = (m.helped || 0) + 1;
+        st.log.push('📖 看了答案后完整描了 ' + PK_CARD_TRACE_PASSES + ' 遍' + (miss ? '（描偏 ' + miss + ' 次）' : '（两遍都一次到位）') + '，攻击力 ×' + mult.toFixed(1));
+      }
+      attack(m, tgt, dmg);
       try { if (typeof sfx === 'function') sfx(true); } catch (e) {}
-      msg = '<div class="pkb-msg ok">✅ ' + (helped ? '看了答案写出来了！' : '答对了！') + (tgt ? ' 出招攻击 ' + esc(tgt.name) + ' −' + HIT + ' 血' : '') + '</div>';
+      if (helpedNow) {
+        msg = '<div class="pkb-msg ok">✅ 看了答案后描了 ' + PK_CARD_TRACE_PASSES + ' 遍完成！' + (tgt ? ' 出招攻击 ' + esc(tgt.name) + ' −' + dmg + ' 血' : '') + '<small>看过答案，本题攻击削弱为 ×' + mult.toFixed(1) + '（' + Math.round(mult * 100) + '%）' + (miss ? '，描偏了 ' + miss + ' 次' : '，两遍都一次到位') + '</small></div>';
+      } else {
+        msg = '<div class="pkb-msg ok">✅ 答对了！' + (tgt ? ' 出招攻击 ' + esc(tgt.name) + ' −' + dmg + ' 血' : '') + '</div>';
+      }
     } else {
       m.wrong++; st.wrongs.push({ q: q, chosen: opt });
       try { if (typeof sfx === 'function') sfx(false); } catch (e) {}
@@ -644,7 +662,7 @@
     var all = st.players.slice().sort(function (a, b) { return (b.hp - a.hp) || (b.right - a.right); });
     var win = all[0].id === 'me';
     var res = finishBattle(win, { win: win, myHpFrac: Math.max(0, Math.min(1, m.hp / m.maxHp)), oppHpFrac: ais[0] ? Math.max(0, ais[0].hp / ais[0].maxHp) : 0 });
-    var detail = st.players.map(function (p) { return '<div class="' + (p.isAI ? 'pkb-res-ai' : 'pkb-res-me') + '">' + (p.isAI ? '🤖 ' : '🙋 ') + esc(p.name) + '：HP ' + p.hp + ' / ' + p.maxHp + ' · 答对 ' + p.right + ' 题' + (p.isAI ? '' : ' · 答错 ' + p.wrong + ' 题') + '</div>'; }).join('');
+    var detail = st.players.map(function (p) { return '<div class="' + (p.isAI ? 'pkb-res-ai' : 'pkb-res-me') + '">' + (p.isAI ? '🤖 ' : '🙋 ') + esc(p.name) + '：HP ' + p.hp + ' / ' + p.maxHp + ' · 答对 ' + p.right + ' 题' + (p.isAI ? '' : ' · 答错 ' + p.wrong + ' 题' + (p.helped ? ' · 看答案 ' + p.helped + ' 题' : '')) + '</div>'; }).join('');
     var wrongHtml = st.wrongs.length ? st.wrongs.slice(0, 8).map(function (w) { return '<div class="pk-wrongitem"><b>[' + esc(w.q.cat) + ']</b> ' + w.q.q + '<br>你写了：<b style="color:#d9534f">' + esc(w.chosen) + '</b>　正确：<b style="color:#2f9e6f">' + esc(w.q.ans) + '</b><small>' + esc(w.q.tip || '') + '</small></div>'; }).join('') : '<div class="pk-prog" style="color:#7a869e">本场没有答错的题，太棒了！</div>';
     var data = { win: win, res: res, detail: detail, wrongHtml: wrongHtml };
     st.resultTimer = setTimeout(function () { showResultCard(data); }, 950);
@@ -690,7 +708,7 @@
   window.ywPk = {
     open: openHome, close: closePk, getSel: function () { return sel; }, getState: function () { return st; },
     getMe: function () { return meStu; }, getRival: function () { return rivalStu; },
-    pace: function () { return { raceFactor: AI_RACE_FACTOR, raceMin: AI_RACE_MIN, cardBase: AI_CARD_BASE, cardPerChar: AI_CARD_PER_CHAR, cardMin: AI_CARD_MIN, cardMax: AI_CARD_MAX }; },
+    pace: function () { return { raceFactor: AI_RACE_FACTOR, raceMin: AI_RACE_MIN, cardBase: AI_CARD_BASE, cardPerChar: AI_CARD_PER_CHAR, cardMin: AI_CARD_MIN, cardMax: AI_CARD_MAX, accFactor: AI_ACC_FACTOR, accMin: AI_ACC_MIN, accMax: AI_ACC_MAX, cardHelpAfter: PK_CARD_HELP_AFTER, cardTracePasses: PK_CARD_TRACE_PASSES, helpedBaseMult: PK_HELPED_BASE_MULT, helpedMinMult: PK_HELPED_MIN_MULT, helpedMissStep: PK_HELPED_MISS_STEP }; },
     startBattle: startBattle, finish: finish, exit: exitBattle, recommend: recommendOpponent,
     getCards: function () { if (!QCARD.length) buildPool(); return QCARD; }
   };
