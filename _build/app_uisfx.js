@@ -210,7 +210,7 @@
       if (el.closest('.gw') && matches(el, 'button')) return 'grid';
       if (el.closest('.opts') || el.closest('.jy-opts') || el.closest('.jy-qrow') || matches(el, '.opt,.jy-opt,.pk-opt,.tile,.char-cell,.rv-wchar,.tile-bank button')) return 'select';
       if (matches(el, '.card,.review-strip,.side-item,.jy-quick,.jy-wordchip')) return 'card';
-      if (matches(el, '.tab,.stab,.chip,.subtabs button,.seg button,.dt-switch button,.tpin-pad button,.back-btn,.jy-link,.jy-type,.jy-lchip,.side-close,.home-fab')) return 'tab';
+      if (matches(el, '.tab,.stab,.chip,.subtabs button,.seg button,.dt-switch button,.tpin-pad button,.music-toggle,.mnav,.back-btn,.jy-link,.jy-type,.jy-lchip,.side-close,.home-fab')) return 'tab';
     } catch (e) {}
     return 'tap';
   }
