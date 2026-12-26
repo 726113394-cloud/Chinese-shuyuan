@@ -319,7 +319,12 @@ function initCore() {
   $('setMask').addEventListener('click', function (e) { if (e.target === $('setMask')) $('setMask').hidden = true; });
   $('setSound').addEventListener('click', function (e) {
     const b = e.target.closest('button'); if (!b) return;
+    const was = !!state.sound;
     state.sound = b.dataset.v === 'on'; saveState(); paintSoundSeg();
+    /* 切换时给一声明确反馈：打开是上行轻音，关闭是下行轻音（之后按键静音） */
+    if (was !== state.sound && window.ywUiSfx) {
+      try { window.ywUiSfx.play(state.sound ? 'soundOn' : 'soundOff', { force: true, via: 'toggle', key: 'sound' }); } catch (err) {}
+    }
   });
   $('setReset').addEventListener('click', function () {
     const b = $('setReset'); const now = Date.now();
