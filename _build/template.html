@@ -19,7 +19,7 @@
     <div class="boot-hint">轻点任意处跳过</div>
   </div>
 </div>
-<button class="home-fab" id="homeFab" type="button" title="打开菜单" aria-label="打开菜单" aria-controls="sideDrawer" aria-expanded="false">📖</button>
+<button class="home-fab" id="homeFab" type="button" title="打开菜单" aria-label="打开菜单" aria-controls="sideDrawer" aria-expanded="false"><span class="fab-ico" aria-hidden="true">📖</span></button>
 <div class="side-mask" id="sideMask" aria-hidden="true"></div>
 <aside class="side-drawer" id="sideDrawer" aria-label="书院菜单" aria-hidden="true">
   <div class="side-head">
@@ -29,7 +29,7 @@
   </div>
   <nav class="side-nav" aria-label="快捷入口">
     <button class="side-item side-home" id="sideHome" type="button"><span class="side-ico">🏠</span><span class="side-txt"><b>返回书院</b><small>回到首页，重新选模块</small></span><span class="side-arrow">→</span></button>
-    <button class="side-item" id="sideSettings" type="button"><span class="side-ico">⚙️</span><span class="side-txt"><b>设置</b><small>音效 · 动效与渲染 · 重置记录</small></span><span class="side-arrow">→</span></button>
+    <button class="side-item" id="sideSettings" type="button"><span class="side-ico">⚙️</span><span class="side-txt"><b>站台设置</b><small>背景音乐 · 音效 · 动效与渲染 · 重置记录</small></span><span class="side-arrow">→</span></button>
   </nav>
   <div class="side-foot">📱 可以离线使用；进度只保存在这台设备的浏览器里。</div>
 </aside>
@@ -190,7 +190,19 @@
 <!-- 设置 -->
 <div class="mask" id="setMask" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-    <h3 id="setTitle">⚙️ 设置</h3>
+    <h3 id="setTitle">⚙️ 站台设置</h3>
+    <div class="set-row set-music-row">
+      <span>🎵 背景音乐</span>
+      <button class="music-toggle" id="musicBtn" type="button" aria-pressed="true" aria-label="停止背景音乐" title="音乐播放中，点击停止"><span class="mt-ico" aria-hidden="true">🎵</span><span class="mt-txt" id="musicHint">播放中</span></button>
+    </div>
+    <div class="mbar" id="musicBar" role="group" aria-label="背景音乐控制">
+      <button class="mnav" id="musicPrev" type="button" aria-label="上一首" title="上一首">⏮</button>
+      <span class="mname" id="musicName" title="">—</span>
+      <button class="mnav" id="musicNext" type="button" aria-label="下一首" title="下一首">⏭</button>
+      <input type="range" id="musicVol" min="0" max="100" step="1" value="30" aria-label="音乐音量">
+      <span class="vlab" id="volLab">30%</span>
+    </div>
+    <p class="music-note" id="musicNote">点左上角书本或侧边栏可随时打开设置。第一首《清平乐》，播完自动下一首；切歌、音量会自动记住。听范读、听写、考试朗读和回放录音时会自动静音，读完自动恢复。</p>
     <div class="set-row">
       <span>音效</span>
       <div class="seg" id="setSound">
@@ -247,12 +259,14 @@
   </div>
 </div>
 
+<audio id="bgm" preload="auto" playsinline></audio>
 <audio id="recAudio" preload="auto"></audio>
 <audio id="ttsAudio" preload="auto"></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="printSheet"></div>
 
 <script>/*__DATA__*/</script>
+<script>/*__MUSIC__*/</script>
 <script>/*__APP__*/</script>
 </body>
 </html>
