@@ -17,31 +17,37 @@ const CSS_FILES = ['style.css', 'style_fx.css', 'style_pkfx.css', 'style_pk.css'
 const DATA_FILES = ['hanzi_data.js', 'hanzi_4a.js', 'hanzi_jy.js', 'data_pinyin.js', 'data_write.js', 'data_poems.js', 'audio_tts.js', 'audio_real.js', 'data_tb4a.js', 'data_tb_all.js', 'data_pk_roster.js', 'data_final2026.js', 'data_words3.js', 'data_jy.js'];
 const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_grid.js', 'app_tb_center.js', 'app_nav.js', 'pkfx.js', 'app_pk.js', 'app_boot.js', 'app_jy.js', 'app_fx.js', 'app_glass_motion.js', 'app_guide.js', 'app_uisfx.js', 'app_music.js'];
 
-/* 背景音乐：10 首原曲（m4a/AAC）直接内嵌进单文件，保持离线可用；第一首《清平乐》 */
+/* 背景音乐：10 首 m4a 原曲独立放在网站根目录 audio/bgm/，不内嵌进 HTML；
+   网页与音乐文件夹一起部署（本地把 audio 文件夹和 html 放在一起即可）；第一首《清平乐》 */
 const MUSIC_TRACKS = [
-  { id: 'qingpingle', name: '清平乐', file: 'qingpingle.m4a' },
-  { id: 'zhulin', name: '竹林', file: 'zhulin.m4a' },
-  { id: 'beiming', name: '悲鸣', file: 'beiming.m4a' },
-  { id: 'chanxin', name: '静心空灵的禅音', file: 'chanxin.m4a' },
-  { id: 'guqin', name: '古琴·东方禅意音乐', file: 'guqin.m4a' },
-  { id: 'taifengdian', name: '太疯癫 (Inst.)', file: 'taifengdian.m4a' },
-  { id: 'dianqiuxiang', name: '点秋香 (Inst.)', file: 'dianqiuxiang.m4a' },
-  { id: 'liushuitaohua', name: '流水桃花', file: 'liushuitaohua.m4a' },
-  { id: 'feixueyuhua', name: '飞雪玉花', file: 'feixueyuhua.m4a' },
-  { id: 'jiangshangqingfeng', name: '江上清风游', file: 'jiangshangqingfeng.m4a' }
+  { id: 'qingpingle', name: '清平乐', file: 'qingpingle.m4a', dur: '02:08' },
+  { id: 'zhulin', name: '竹林', file: 'zhulin.m4a', dur: '03:38' },
+  { id: 'beiming', name: '悲鸣', file: 'beiming.m4a', dur: '02:03' },
+  { id: 'chanxin', name: '静心空灵的禅音', file: 'chanxin.m4a', dur: '02:20' },
+  { id: 'guqin', name: '古琴·东方禅意音乐', file: 'guqin.m4a', dur: '02:17' },
+  { id: 'taifengdian', name: '太疯癫 (Inst.)', file: 'taifengdian.m4a', dur: '03:16' },
+  { id: 'dianqiuxiang', name: '点秋香 (Inst.)', file: 'dianqiuxiang.m4a', dur: '02:47' },
+  { id: 'liushuitaohua', name: '流水桃花', file: 'liushuitaohua.m4a', dur: '02:17' },
+  { id: 'feixueyuhua', name: '飞雪玉花', file: 'feixueyuhua.m4a', dur: '01:49' },
+  { id: 'jiangshangqingfeng', name: '江上清风游', file: 'jiangshangqingfeng.m4a', dur: '04:30' }
 ];
+const AUDIO_OUT = path.join(ROOT, 'audio', 'bgm');
+fs.mkdirSync(AUDIO_OUT, { recursive: true });
 const musicBank = [];
 let musicBytes = 0;
 for (const t of MUSIC_TRACKS) {
   const p = path.join(DIR, 'music', t.file);
   if (!fs.existsSync(p)) throw new Error('缺少背景音乐文件：_build/music/' + t.file);
-  const buf = fs.readFileSync(p);
-  if (buf.length < 100000 || buf.slice(4, 8).toString('latin1') !== 'ftyp') throw new Error('背景音乐文件损坏或格式不对：' + t.file);
-  musicBytes += buf.length;
-  musicBank.push({ id: t.id, name: t.name, mime: 'audio/mp4', bytes: buf.length, b64: buf.toString('base64') });
+  const st = fs.statSync(p);
+  const head = Buffer.alloc(16);
+  const fd = fs.openSync(p, 'r'); fs.readSync(fd, head, 0, 16, 0); fs.closeSync(fd);
+  if (st.size < 100000 || head.slice(4, 8).toString('latin1') !== 'ftyp') throw new Error('背景音乐文件损坏或格式不对：' + t.file);
+  fs.copyFileSync(p, path.join(AUDIO_OUT, t.file));
+  musicBytes += st.size;
+  musicBank.push({ id: t.id, name: t.name, src: 'audio/bgm/' + t.file, dur: t.dur, bytes: st.size });
 }
-const music = '/* ===== 背景音乐（内嵌 m4a 原曲） ===== */\nconst MUSIC_BANK = ' + JSON.stringify(musicBank) + ';';
-console.log('MUSIC EMBED ' + musicBank.length + ' 首 / ' + (musicBytes / 1024 / 1024).toFixed(2) + ' MB（第一首：' + musicBank[0].name + '）');
+const music = '/* ===== 背景音乐（外置 audio/bgm/*.m4a，按需加载，不内嵌） ===== */\nconst MUSIC_BANK = ' + JSON.stringify(musicBank) + ';';
+console.log('MUSIC EXTERNAL ' + musicBank.length + ' 首 / ' + (musicBytes / 1024 / 1024).toFixed(2) + ' MB → audio/bgm/（不内嵌 HTML；第一首：' + musicBank[0].name + '）');
 
 let template = read('template.html');
 const css = CSS_FILES.map(read).join('\n');
