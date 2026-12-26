@@ -114,7 +114,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     // 作答为空时点返回会直接回首页
     const backHome = await evalJS('({screen:jyApp.state.screen,active:document.getElementById("view-jy").classList.contains("active")})');
     check('空卷点返回可回到积累与运用首页', backHome.screen === 'landing' && backHome.active, backHome);
-    await evalJS('document.getElementById("jyTeacherPick").click()'); await sleep(300);
+    await evalJS('jyApp.unlockTeacher("2456"); document.getElementById("jyTeacherPick").click()'); await sleep(300);
     const b0 = await evalJS('(function(){return {role:jyApp.state.builder.role,rows:document.querySelectorAll("#jyQList .jy-qrow").length,lessons:document.querySelectorAll("#jyBody [data-jylesson]").length,types:document.querySelectorAll("#jyTypes [data-jytype]").length,make:!!document.getElementById("jyMakeHw")};})()');
     check('老师出题面板：不选课文时列出全部 605 题', b0.role === 'teacher' && b0.rows === 605 && b0.lessons === 48 && b0.make, b0);
     await evalJS('document.querySelector("#jyBody [data-jylesson=\\"tb4_mujiangyin\\"]").click()'); await sleep(250);
@@ -217,7 +217,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
 
     /* ---------- 9. 桌面视口外观 ---------- */
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-    await evalJS('jyApp.openBuilder("teacher")'); await sleep(300);
+    await evalJS('jyApp.unlockTeacher("2456"); jyApp.openBuilder("teacher")'); await sleep(300);
     await evalJS('document.querySelector("#jyBody [data-jylesson=\\"tb4_mujiangyin\\"]").click()'); await sleep(350);
     await shot('jy_13_builder_desktop');
     await evalJS('jyApp.landing()'); await sleep(350);
