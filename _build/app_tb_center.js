@@ -180,19 +180,57 @@
     $('cMemNext').onclick = function () { st.poemIdx++; st.step = 0; cMem(); };
   }
 
-  /* ---------- 默写：整篇米字格手写 ---------- */
+  /* ---------- 默写：原文背记 → 练习默写（按钮切换，已写内容保留） ---------- */
+  function dtSetView(view) {
+    st.dtView = view === 'practice' ? 'practice' : 'text';
+    $$('#tbBody [data-dtview]').forEach(function (b) {
+      var on = b.getAttribute('data-dtview') === st.dtView;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('#tbBody [data-dtpanel]').forEach(function (p) { p.hidden = p.getAttribute('data-dtpanel') !== st.dtView; });
+    if (st.dtView === 'practice') { try { stopSpeak(); } catch (e) {} }
+    var root = document.getElementById('dtBox');
+    if (root && root.scrollIntoView) { try { root.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  }
   function cDictation() {
     var p = D().poems[st.poemIdx % D().poems.length];
     if (st.q && st.q.id !== p.id) st.q = null;
-    if (!st.q) st.q = { id: p.id, done: false, ok: false };
+    if (!st.q) { st.q = { id: p.id, done: false, ok: false }; st.dtView = 'text'; }
     var q = st.q;
     if (q.done) {
       var dtMsg = q.ok ? (q.help ? '📖 看过答案后照着笔顺写完整篇了！本篇查看过答案，不计入答对、不加星，建议合上提示再完整默写一遍。' : '✅ 默写全对！整篇字都按笔顺写完了！') : '❌ 没有写完，再练一遍。';
       shell('📝 默写', '<div class="feedback ' + (q.ok ? 'ok' : 'no') + ' show">' + dtMsg + '</div><div class="next-row"><button type="button" class="btn primary" id="cDtNext">换一篇 →</button></div>');
-      $('cDtNext').onclick = function () { st.poemIdx = (st.poemIdx + 1) % D().poems.length; st.q = null; cDictation(); };
+      $('cDtNext').onclick = function () { st.poemIdx = (st.poemIdx + 1) % D().poems.length; st.q = null; st.dtView = 'text'; cDictation(); };
       return;
     }
-    shell('📝 默写', '<p class="pd-title" style="margin:4px 0">' + esc(p.title) + '　<small>[' + esc(p.dynasty) + '] ' + esc(p.author) + '</small></p><p class="q-sub">' + esc(p.unit) + ' · ' + esc(p.type) + '　在米字格里逐字按笔顺默写全文（共 ' + Array.from(p.lines.join('')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).length + ' 个字）</p><div id="cGW"></div>');
+    var view = st.dtView === 'practice' ? 'practice' : 'text';
+    var hanzi = Array.from(p.lines.join('')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); });
+    var notesHtml = (p.notes && p.notes.length) ? '<div class="dt-notes"><b>📝 注释</b>' + p.notes.map(function (n) { return '<span><em>' + esc(n.w) + '</em>：' + esc(n.m) + '</span>'; }).join('') + '</div>' : '';
+    var tabsHtml = '<div class="dt-switch" role="tablist" aria-label="默写原文与练习切换">' +
+      '<button type="button" role="tab" data-dtview="text" class="' + (view === 'text' ? 'active' : '') + '" aria-selected="' + (view === 'text' ? 'true' : 'false') + '">📖 原文</button>' +
+      '<button type="button" role="tab" data-dtview="practice" class="' + (view === 'practice' ? 'active' : '') + '" aria-selected="' + (view === 'practice' ? 'true' : 'false') + '">✍️ 练习</button>' +
+      '</div>';
+    var textPanel = '<div class="dt-panel dt-panel-text" data-dtpanel="text"' + (view === 'text' ? '' : ' hidden') + '>' +
+      '<div class="dt-paper">' +
+        '<div class="dt-paper-head"><span class="dt-flag">📖 原文 · 先背一背</span><span class="dt-meta">' + esc(p.unit) + ' · ' + esc(p.type) + '</span></div>' +
+        '<div class="dt-original' + (p.type === '文言文' ? ' dt-prose' : '') + '" id="dtText">' + p.lines.map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('') + '</div>' +
+        notesHtml +
+      '</div>' +
+      '<div class="dt-actions"><button type="button" class="btn ghost" id="dtSpeak">🔊 听原文</button><button type="button" class="btn primary" id="dtToPractice">✍️ 背好了，去默写 →</button></div>' +
+      '<p class="q-sub dt-tip">先读熟、记牢，再切到「练习」在米字格里默写。默写时随时可以切回原文看一眼，已经写下的字不会丢。</p>' +
+    '</div>';
+    var practicePanel = '<div class="dt-panel dt-panel-practice" data-dtpanel="practice"' + (view === 'practice' ? '' : ' hidden') + '>' +
+      '<p class="q-sub">在米字格里逐字按笔顺默写全文（共 ' + hanzi.length + ' 个字）。想不起来可以切回「原文」看一看，已写的字会保留。</p>' +
+      '<div id="cGW"></div>' +
+    '</div>';
+    shell('📝 默写', '<div class="dt-box" id="dtBox">' +
+      '<p class="pd-title dt-title">' + esc(p.title) + '　<small>[' + esc(p.dynasty) + '] ' + esc(p.author) + '</small></p>' +
+      tabsHtml + textPanel + practicePanel + '</div>');
+    $$('#tbBody [data-dtview]').forEach(function (b) { b.onclick = function () { dtSetView(b.getAttribute('data-dtview')); }; });
+    if ($('dtToPractice')) $('dtToPractice').onclick = function () { dtSetView('practice'); };
+    if ($('dtSpeak')) $('dtSpeak').onclick = function () { speak(p.lines.join('')); };
+    /* 米字格只挂载一次；切到原文只是隐藏练习面板，不重建 DOM，所以已确认的字、已写的笔画都保留 */
     GridWrite.mount($('cGW'), p.lines.join(''), { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) { st.right++; addStars(1); } sfx(true); } else sfx(false); cDictation(); } });
   }
 
