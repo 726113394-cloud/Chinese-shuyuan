@@ -5104,9 +5104,9 @@ function answerPyTone(val) {
    笔顺校验：从楷书中线起点出发，沿中线走到终点附近即通过
    ============================================================ */
 const TRACE_Y = 900;          /* 楷书数据坐标 → 画面坐标： y画面 = 900 - y数据 */
-const START_TOL = 190;        /* 起点容差（1024 坐标系，约 55px） */
-const END_TOL = 230;          /* 终点容差 */
-const TRACK_TOL = 175;        /* 描线偏离中线的容差 */
+const START_TOL = 265;        /* 起点容差（1024 坐标系，约 62px）：对准红点附近下笔即可 */
+const END_TOL = 325;          /* 终点容差：收笔离终点稍远也算描到 */
+const TRACK_TOL = 255;        /* 描线偏离中线的容差：手抖、画弯一点仍算在笔道上 */
 
 let wrTab = 'trace';
 let wrLevel = 'all';
@@ -5311,7 +5311,7 @@ function onTraceDown(e) {
   if (!m || !m.length) return;
   const d0 = Math.sqrt((p[0] - m[0][0]) * (p[0] - m[0][0]) + (p[1] - m[0][1]) * (p[1] - m[0][1]));
   if (d0 > START_TOL) {
-    t.tipMsg = '从红点出发哦，红点就是这一笔的起点。'; t.tipCls = 'bad';
+    t.tipMsg = '要从红点附近下笔哦，红点就是这一笔的起点。'; t.tipCls = 'bad';
     const tipEl = $('traceTip'); if (tipEl) { tipEl.textContent = t.tipMsg; tipEl.className = 'trace-tip bad'; }
     const dot = $('traceDot'); if (dot) { dot.classList.remove('shake'); void dot.getBoundingClientRect(); }
     return;
@@ -5343,8 +5343,11 @@ function onTraceUp(e) {
   if (!last || !end) return;
   const endD = Math.sqrt((last[0] - end[0]) * (last[0] - end[0]) + (last[1] - end[1]) * (last[1] - end[1]));
   const shortStroke = info.total < 175;
-  const reached = shortStroke ? true : (t.maxS >= info.total * 0.78);
-  const ok = t.startOk && reached && endD <= END_TOL;
+  const nearEnd = endD <= END_TOL;
+  const tracedEnough = t.maxS >= info.total * (shortStroke ? 0.55 : 0.72);
+  /* 长笔画：描到 72% 以上并在终点附近收笔，或一路描到 90% 以上（收笔略超也没关系）；
+     点、短提这类短笔画：落点离终点不远，或顺着笔道走过一半以上即可（轻点一下也认） */
+  const ok = t.startOk && (shortStroke ? (nearEnd || tracedEnough) : ((tracedEnough && nearEnd) || t.maxS >= info.total * 0.9));
   if (ok) {
     t.completed[t.cur] = true; t.cur++;
     t.pts = []; t.maxS = 0; t.tipMsg = '写对啦！' + (t.cur < t.total ? '接着写下一笔。' : ''); t.tipCls = 'good';
@@ -5352,7 +5355,9 @@ function onTraceUp(e) {
     if (t.cur >= t.total) finishTrace(); else renderTracePanel();
   } else {
     t.hints++;
-    t.pts = []; t.maxS = 0; t.tipMsg = '没描准：要从红点出发，沿着笔画一直描到终点。再试一次吧！'; t.tipCls = 'bad';
+    t.pts = []; t.maxS = 0;
+    t.tipMsg = t.startOk ? '差一点就描准啦！沿着橙色笔画描到终点附近再松手，再来一次吧～' : '要从红点附近下笔哦，红点就是这一笔的起点。再来一次吧！';
+    t.tipCls = 'bad';
     sfx(false);
     renderTracePanel();
     if (t.hints >= 3 && t.hints % 2 === 1) setTimeout(function () { if (trace === t && !t.done && !t.drawing) runTraceDemo(); }, 650);
@@ -6686,10 +6691,147 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   };
 })();
 
+/* ===== stroke_match.js ===== */
+/* ============================================================
+   笔顺单笔判定 StrokeMatch（米字格手写 GridWrite 使用）
+   - 输入：手写轨迹点 pts、目标笔画中线 tgt（同一坐标系，y 向上）
+   - 不再死卡固定起终点像素：位置、走向、长短都留了较宽的余量；特征值另供打分
+   - 照顾真实手写：点画轻点/短促、笔画写小写短、起笔收笔略欠或略超、手抖弯曲都能认
+   - judge() 返回 ok 及各项指标；score()/best() 用来识别“写成了后面才该写的笔画”
+   ============================================================ */
+(function (global) {
+  'use strict';
+  var N = 24;
+  function dist(a, b) { var dx = a[0] - b[0], dy = a[1] - b[1]; return Math.sqrt(dx * dx + dy * dy); }
+  function polyLen(pts) { var s = 0; for (var i = 1; i < pts.length; i++) s += dist(pts[i], pts[i - 1]); return s; }
+  function resample(poly, n) {
+    if (!poly || !poly.length) return [];
+    if (poly.length === 1) { var only = []; for (var q = 0; q < n; q++) only.push([poly[0][0], poly[0][1]]); return only; }
+    var cum = [0], i;
+    for (i = 1; i < poly.length; i++) cum.push(cum[i - 1] + dist(poly[i], poly[i - 1]));
+    var total = cum[cum.length - 1];
+    if (total < 1e-9) { var same = []; for (var z = 0; z < n; z++) same.push([poly[0][0], poly[0][1]]); return same; }
+    var out = [], j = 0;
+    for (var k = 0; k < n; k++) {
+      var target = total * k / (n - 1);
+      while (j < poly.length - 2 && cum[j + 1] < target) j++;
+      var seg = cum[j + 1] - cum[j];
+      var t = seg > 1e-9 ? Math.max(0, Math.min(1, (target - cum[j]) / seg)) : 0;
+      out.push([poly[j][0] + (poly[j + 1][0] - poly[j][0]) * t, poly[j][1] + (poly[j + 1][1] - poly[j][1]) * t]);
+    }
+    return out;
+  }
+  function pointPolyDist(p, poly) {
+    if (!poly || !poly.length) return Infinity;
+    if (poly.length === 1) return dist(p, poly[0]);
+    var best = Infinity;
+    for (var i = 1; i < poly.length; i++) {
+      var a = poly[i - 1], b = poly[i];
+      var vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+      var t = l2 > 1e-12 ? ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      var dx = p[0] - (a[0] + vx * t), dy = p[1] - (a[1] + vy * t);
+      var dd = dx * dx + dy * dy;
+      if (dd < best) best = dd;
+    }
+    return Math.sqrt(best);
+  }
+  /* 目标笔画特征（同一目标可复用于 judge/score） */
+  function targetInfo(tgt) {
+    return { raw: tgt, lt: polyLen(tgt), rs: resample(tgt, N), t0: tgt[0], t1: tgt[tgt.length - 1] };
+  }
+  function features(pts, ti) {
+    var tgt = ti.raw, lt = ti.lt;
+    var u0 = pts[0], u1 = pts[pts.length - 1];
+    var len = polyLen(pts);
+    var ds = dist(u0, ti.t0), de = dist(u1, ti.t1);
+    var ux = u1[0] - u0[0], uy = u1[1] - u0[1];
+    var tx = ti.t1[0] - ti.t0[0], ty = ti.t1[1] - ti.t0[1];
+    var ul = Math.hypot(ux, uy), tlch = Math.hypot(tx, ty);
+    var cos = (ul > 1e-6 && tlch > 1e-6) ? (ux * tx + uy * ty) / (ul * tlch) : 0;
+    /* 手写笔迹均匀取点，量每条到目标中线的最短距离 */
+    var us = resample(pts, N), fwd = 0, fwdMax = 0, mid = dist(pts[Math.floor(pts.length / 2)], tgt[Math.floor(tgt.length / 2)]);
+    for (var i = 0; i < us.length; i++) {
+      var d = pointPolyDist(us[i], tgt);
+      fwd += d; if (d > fwdMax) fwdMax = d;
+    }
+    fwd /= us.length;
+    /* 目标中线被手写笔迹“盖住”的比例（半径 230 宽松） */
+    var cover = 0, cR = 230;
+    for (var j = 0; j < ti.rs.length; j++) if (pointPolyDist(ti.rs[j], pts) <= cR) cover++;
+    cover /= ti.rs.length;
+    return { ds: ds, de: de, cos: cos, len: len, lt: lt, ul: ul, fwd: fwd, fwdMax: fwdMax, cover: cover, mid: mid, tap: len < 8 };
+  }
+  /* 判定一条笔迹是否算写对当前目标笔
+     opts: {guided:true} 照着橙色笔顺描红模式（容错更大） */
+  function judge(pts, tgt, opts) {
+    opts = opts || {};
+    var ti = tgt && tgt.__ti ? tgt : targetInfo(tgt);
+    var res = { ok: false, why: '', guided: !!opts.guided };
+    if (!pts || !pts.length || !ti.raw || !ti.raw.length) { res.why = 'empty'; return res; }
+    var f = features(pts, ti); for (var k in f) res[k] = f[k];
+    var guided = !!opts.guided, Lt = ti.lt;
+    var shortT = Lt < 155;              /* 点、短撇、短提这类短笔画 */
+    res.shortT = shortT;
+    var ok;
+    if (f.tap) {
+      /* 轻点一下：只对短笔画算数，且落点要在目标笔画附近 */
+      if (shortT) ok = pointPolyDist(pts[0], ti.raw) <= (guided ? 240 : 185);
+      else ok = false;
+      res.why = ok ? '' : 'short';
+      res.ok = !!ok; return res;
+    }
+    if (shortT) {
+      if (guided) {
+        ok = f.ds <= 580 && f.de <= 620 && f.cos >= -0.7;
+      } else {
+        ok = f.ds <= 400 && f.de <= 420;
+      }
+      res.why = ok ? '' : (f.ds > 400 || f.de > 420 ? 'far' : 'shape');
+      res.ok = !!ok; return res;
+    }
+    /* 长笔画：起收笔位置宽松 + 大致走向一致 + 写够一定长度即可
+       （不再要求像素级贴住中线：手抖、弯曲、带小钩、写大一点都能认） */
+    if (guided) {
+      ok = f.ds <= 560 && f.de <= 620 && f.cos >= -0.65 && f.len >= Lt * 0.07;
+    } else {
+      ok = f.ds <= 365 && f.de <= 385 && f.cos >= 0.05 && f.len >= Lt * 0.14;
+    }
+    res.why = ok ? '' : (f.ds > 365 || f.de > 385 ? 'far' : 'shape');
+    res.ok = !!ok; return res;
+  }
+  /* 匹配得分（越小越像）：用来判断学生是不是把后面才该写的笔画先写了 */
+  function score(pts, tgt) {
+    var ti = tgt && tgt.__ti ? tgt : targetInfo(tgt);
+    if (!pts || !pts.length || !ti.raw || !ti.raw.length) return 1e9;
+    var f = features(pts, ti);
+    var ratio = Math.log((f.len + 40) / (f.lt + 40));
+    var s = f.fwd * 1.0 + (f.ds + f.de) * 0.24 + (1 - Math.min(1, Math.max(-1, f.cos))) * 95 + Math.abs(ratio) * 65;
+    if (f.tap) s += f.lt < 155 ? 0 : 180;
+    return s;
+  }
+  /* 在当前字还没写的笔画里找最像的一条；返回 {idx, score, ok} */
+  function best(pts, targets, opts) {
+    var bestIdx = -1, bestScore = Infinity, bestOk = false;
+    for (var i = 0; i < targets.length; i++) {
+      var sc = score(pts, targets[i]);
+      if (sc < bestScore) { bestScore = sc; bestIdx = i; bestOk = judge(pts, targets[i], opts).ok; }
+    }
+    return { idx: bestIdx, score: bestScore, ok: bestOk };
+  }
+  global.StrokeMatch = {
+    N: N, dist: dist, polyLen: polyLen, resample: resample, pointPolyDist: pointPolyDist,
+    targetInfo: targetInfo, features: features, judge: judge, score: score, best: best
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+if (typeof module !== 'undefined' && module.exports) module.exports = (typeof window !== 'undefined' ? window : globalThis).StrokeMatch;
+
 /* ===== app_grid.js ===== */
 /* ============================================================
    米字格手写组件 GridWrite.mount(el, text, {onDone})
-   - 手指/触控笔在米字格写；每一笔按目标字的笔顺中线校验（起笔、走向、收笔）
+   - 手指/触控笔在米字格写；每一笔按目标字的笔顺中线校验，判定见 stroke_match.js：
+     位置、走向、长短给宽容范围，点画轻点/短促、写小写短、手抖弯曲、起收笔略欠略超都能认；
+     如果写出了后面才该写的笔画，会明确告诉学生“这一笔是第几笔，现在先写第几笔”
    - 写完一个字点「确认这个字」录入；可「撤回一笔」「撤回整字」
    - 同一字连错 3 次：自动出示答案（淡淡的目标字）+ 当前笔顺橙色描红，
      学生必须照着笔顺描出来才算过；onDone(ok, text, info) 的 info.helped 标记看过答案
@@ -6704,6 +6846,7 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
   var TRACE_Y = 900;     /* 楷书数据坐标 → 画面坐标：y画面 = 900 - y数据（与写字台笔顺跟写一致） */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function dist(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])); }
+  var MATCH = (typeof window !== 'undefined' && window.StrokeMatch) ? window.StrokeMatch : null;
   function toCanvas(p) { var k = SIZE / 1024; return [p[0] * k, (TRACE_Y - p[1]) * k]; }
   var outlineCache = {};
   function outlinePaths(ch, data) {
@@ -6795,7 +6938,10 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
 
         /* 已经写对的笔画 */
         ctx.strokeStyle = '#2b2116'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        S.strokes.forEach(function (pts) { ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke(); });
+        S.strokes.forEach(function (pts) {
+          if (pts.length === 1) { ctx.fillStyle = '#2b2116'; ctx.beginPath(); ctx.arc(pts[0][0], pts[0][1], 4.5, 0, Math.PI * 2); ctx.fill(); return; }
+          ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+        });
 
         var okB = el.querySelector('#gwOk'); if (okB) okB.onclick = function () { if (!S.done) return; S.confirmed.push(chars[S.idx]); S.idx++; S.strokes = []; S.si = 0; S.done = false; S.msg = ''; if (S.idx >= chars.length) S.finished = true; render(); };
         var uB = el.querySelector('#gwUndo'); if (uB) uB.onclick = function () { if (!S.strokes.length) return; S.strokes.pop(); S.si = Math.max(0, S.si - 1); S.done = false; S.msg = ''; render(); };
@@ -6812,36 +6958,87 @@ document.addEventListener('DOMContentLoaded', function () { tbInject(); });
           cv.onpointerup = up;
           cv.onpointercancel = function () { drawing = null; };
         }
-        function renderLive() { render(); var c2 = el.querySelector('.gw-c'), x2 = c2.getContext('2d'); x2.strokeStyle = '#2b2116'; x2.lineWidth = 7; x2.lineCap = 'round'; x2.lineJoin = 'round'; x2.beginPath(); drawing.forEach(function (p, i) { if (i) x2.lineTo(p[0], p[1]); else x2.moveTo(p[0], p[1]); }); x2.stroke(); cv = c2; bindCanvas(); }
+        /* 书写过程中只在当前画布上叠画笔迹，不重建 DOM：
+           保持指针捕获，手指/鼠标连续移动时不会丢点，写起来跟手 */
+        function renderLive() {
+          var c2 = el.querySelector('.gw-c'); if (!c2) return;
+          var x2 = c2.getContext('2d');
+          x2.strokeStyle = '#2b2116'; x2.lineWidth = 7; x2.lineCap = 'round'; x2.lineJoin = 'round';
+          x2.beginPath(); drawing.forEach(function (p, i) { if (i) x2.lineTo(p[0], p[1]); else x2.moveTo(p[0], p[1]); }); x2.stroke();
+        }
 
-        function up(e) {
-          if (!drawing) return; var pts = drawing; drawing = null;
-          if (pts.length < 2) { S.msg = '这一笔太短了，写完整一笔'; render(); return; }
-          var tgt = data.m[S.si]; if (!tgt) { return; }
+        /* 兼容旧判定（仅当 stroke_match.js 意外缺失时兜底） */
+        function legacyJudge(pts, tgt, guidedNow) {
+          if (pts.length < 2) return false;
           var s0 = toH(pts[0]), s1 = toH(pts[pts.length - 1]), t0 = tgt[0], t1 = tgt[tgt.length - 1];
           var ds = dist(s0, t0), de = dist(s1, t1); var sv = [s1[0] - s0[0], s1[1] - s0[1]], tv = [t1[0] - t0[0], t1[1] - t0[1]];
           var sl = Math.hypot(sv[0], sv[1]) || 1, tl = Math.hypot(tv[0], tv[1]) || 1; var cos = (sv[0] * tv[0] + sv[1] * tv[1]) / (sl * tl);
           var len = 0; for (var i = 1; i < pts.length; i++) len += dist(toH(pts[i]), toH(pts[i - 1]));
+          if (guidedNow) return !(ds > 560 || de > 620 || cos < -0.65 || len < tl * 0.07);
+          return !(ds > 365 || de > 385 || cos < 0.05 || len < tl * 0.14);
+        }
+        /* 学生写的这一笔，是不是其实属于后面某一笔？返回最像的后面那一笔的序号（从 1 数）
+           strict=true 用于“当前这一笔本来也像”的情况：只有后面那一笔明显更像、而且不是把字写小
+           （笔迹长度 >= 当前笔画的 70%）时才提醒，避免小朋友把字写小时被误判成写错顺序 */
+        function laterStrokeMatch(sPts, curScore, tgt, strict) {
+          var bestK = 0, bestScore = Infinity;
+          if (strict && MATCH.polyLen(sPts) < MATCH.polyLen(tgt) * 0.70) return 0;
+          for (var bi = 1; bi < data.m.length - S.si; bi++) {
+            var t = data.m[S.si + bi];
+            if (!MATCH.judge(sPts, t, {}).ok) continue;
+            var sc = MATCH.score(sPts, t);
+            if (sc < bestScore) { bestScore = sc; bestK = S.si + bi + 1; }
+          }
+          if (!bestK) return 0;
+          if (strict) return (bestScore < 130 && bestScore + 160 < curScore) ? bestK : 0;
+          return (bestScore + 70 < curScore) ? bestK : 0;
+        }
+        function noteFail(detail) {
+          S.fails[S.idx] = (S.fails[S.idx] || 0) + 1;
+          if (S.fails[S.idx] >= HELP_AFTER) {
+            S.help[S.idx] = true;
+            S.msg = '已经错了 ' + HELP_AFTER + ' 次，答案和笔顺已经给你啦！照着橙色的笔顺，从绿点开始一笔一笔描出来吧。';
+            render(); return;
+          }
+          var left = HELP_AFTER - S.fails[S.idx];
+          S.msg = detail + ' 再写一次吧（还可以试 ' + left + ' 次，错满 ' + HELP_AFTER + ' 次会出示答案）';
+          render();
+        }
+
+        function up(e) {
+          if (!drawing) return; var pts = drawing; drawing = null;
+          var tgt = data.m[S.si]; if (!tgt) { return; }
+          var sPts = pts.map(toH);
           var guidedNow = isGuided();
+          var res = MATCH ? MATCH.judge(sPts, tgt, { guided: guidedNow }) : { ok: legacyJudge(pts, tgt, guidedNow), why: '' };
           if (guidedNow) {
-            /* 描红模式：手抖容错放大，但必须从绿点附近起笔、沿橙色笔顺方向描出来 */
-            if (ds > 430 || de > 500 || cos < -0.35 || len < tl * 0.18) {
+            /* 描红模式：照着橙色笔顺从绿点附近描绘到箭头附近即可，手抖、画歪一点都没关系 */
+            if (!res.ok) {
               S.msg = '还没描对：请从绿点开始，沿着橙色笔顺描到箭头那里（第 ' + (S.si + 1) + ' 笔）';
               render(); return;
             }
             S.strokes.push(pts); S.si++; S.msg = ''; if (S.si >= data.m.length) S.done = true; render();
             return;
           }
-          if (ds > 270 || de > 300 || cos < 0.25 || len < tl * 0.35) {
-            S.fails[S.idx] = (S.fails[S.idx] || 0) + 1;
-            if (S.fails[S.idx] >= HELP_AFTER) {
-              S.help[S.idx] = true;
-              S.msg = '已经错了 ' + HELP_AFTER + ' 次，答案和笔顺已经给你啦！照着橙色的笔顺，从绿点开始一笔一笔描出来吧。';
+          if (!res.ok) {
+            if (res.why === 'short') {
+              S.msg = '这一笔太短了，或落点离当前笔画有点远。对着要写的笔画再写一次吧（点、短撇这类小笔画可以轻点一下）';
               render(); return;
             }
-            var left = HELP_AFTER - S.fails[S.idx];
-            S.msg = '这一笔位置或方向不对，笔顺也不对哦，再写一次（还可以试 ' + left + ' 次，错满 ' + HELP_AFTER + ' 次会出示答案）';
-            render(); return;
+            var curScore = MATCH ? MATCH.score(sPts, tgt) : 0;
+            var laterK = MATCH ? laterStrokeMatch(sPts, curScore, tgt, false) : 0;
+            if (laterK) noteFail('这一笔像是第 ' + laterK + ' 笔哦！笔顺要按顺序来，现在先写第 ' + (S.si + 1) + ' 笔。');
+            else noteFail('这一笔还没认出来：位置或走向和现在要写的第 ' + (S.si + 1) + ' 笔对不上。');
+            return;
+          }
+          /* 虽然形状像当前笔，但更像后面某一笔（写错顺序）→ 不算过，明确提示先写第几笔 */
+          if (MATCH) {
+            var curSc = MATCH.score(sPts, tgt);
+            var wrongK = laterStrokeMatch(sPts, curSc, tgt, true);
+            if (wrongK) {
+              noteFail('这一笔像是第 ' + wrongK + ' 笔哦！笔顺要按顺序来，现在先写第 ' + (S.si + 1) + ' 笔。');
+              return;
+            }
           }
           S.strokes.push(pts); S.si++; S.msg = ''; if (S.si >= data.m.length) S.done = true; render();
         }
