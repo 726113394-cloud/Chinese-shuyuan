@@ -45,8 +45,8 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
 
     /* ---------- 1. 侧边栏：头部 / 印章 / 两个菜单项错峰入场 ---------- */
     await evalJS('document.getElementById("homeFab").click()'); await sleep(120);
-    const sbHead = await css('.side-head'), sbSeal = await css('.side-seal'), sb1 = await css('#sideHome'), sb2 = await css('#sideSettings'), sbFoot = await css('.side-foot');
-    check('侧边栏展开：头部淡入、印章弹入，两个菜单项从左侧错峰滑入（第 1 项 0.04s / 第 2 项 0.11s），底部说明稍后淡入', sbHead && sbHead.name === 'mmRiseSm' && sbSeal && sbSeal.name === 'mmPopIn' && sb1 && sb1.name === 'mmSideItemIn' && sb1.delay === '0.04s' && sb2 && sb2.name === 'mmSideItemIn' && sb2.delay === '0.11s' && sbFoot && sbFoot.name === 'mmRiseSm' && sbFoot.delay === '0.13s', { sbHead, sbSeal, sb1, sb2, sbFoot });
+    const sbHead = await css('.side-head'), sbSeal = await css('.side-seal'), sb1 = await css('#sideHome'), sbPl = await css('#sidePlaylist'), sb2 = await css('#sideSettings'), sbFoot = await css('.side-foot');
+    check('侧边栏展开：头部淡入、印章弹入，三个菜单项从左侧错峰滑入（0.04s / 0.09s / 0.14s），底部说明稍后淡入', sbHead && sbHead.name === 'mmRiseSm' && sbSeal && sbSeal.name === 'mmPopIn' && sb1 && sb1.name === 'mmSideItemIn' && sb1.delay === '0.04s' && sbPl && sbPl.name === 'mmSideItemIn' && sbPl.delay === '0.09s' && sb2 && sb2.name === 'mmSideItemIn' && sb2.delay === '0.14s' && sbFoot && sbFoot.name === 'mmRiseSm' && sbFoot.delay === '0.17s', { sbHead, sbSeal, sb1, sbPl, sb2, sbFoot });
     await sleep(420);
 
     /* ---------- 2. 设置弹窗：每行轻快错峰出现；密码门锁头与数字键逐键出现 ---------- */
