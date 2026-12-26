@@ -225,6 +225,28 @@
   </div>
 </div>
 
+<!-- 老师出题 · 密码门 -->
+<div class="mask tpin-mask" id="tPinMask" hidden>
+  <div class="modal tpin-modal" role="dialog" aria-modal="true" aria-labelledby="tPinTitle">
+    <div class="tpin-lock" aria-hidden="true">🔒</div>
+    <h3 id="tPinTitle">老师出题 · 请输入密码</h3>
+    <p class="tpin-note">「老师出题 / 布置作业」仅限老师使用，请输入 4 位数字密码。</p>
+    <div class="tpin-dots" id="tPinDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="tpin-err" id="tPinErr" role="alert" aria-live="assertive"></div>
+    <div class="tpin-pad" id="tPinPad" aria-label="数字密码键盘">
+      <button type="button" data-pinkey="1">1</button><button type="button" data-pinkey="2">2</button><button type="button" data-pinkey="3">3</button>
+      <button type="button" data-pinkey="4">4</button><button type="button" data-pinkey="5">5</button><button type="button" data-pinkey="6">6</button>
+      <button type="button" data-pinkey="7">7</button><button type="button" data-pinkey="8">8</button><button type="button" data-pinkey="9">9</button>
+      <button type="button" class="tpin-fn" data-pinact="clear">清空</button><button type="button" data-pinkey="0">0</button><button type="button" class="tpin-fn" data-pinact="del" aria-label="删除一位">⌫</button>
+    </div>
+    <div class="tpin-btns">
+      <button class="btn ghost" id="tPinCancel" type="button">取消</button>
+      <button class="btn purple" id="tPinOk" type="button" disabled>确认进入 →</button>
+    </div>
+    <p class="tpin-hint">验证通过后可连续出题；关闭或刷新页面后需要重新输入。</p>
+  </div>
+</div>
+
 <audio id="recAudio" preload="auto"></audio>
 <audio id="ttsAudio" preload="auto"></audio>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
