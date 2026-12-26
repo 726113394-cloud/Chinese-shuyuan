@@ -123,9 +123,9 @@
     ws.forEach(function (it) {
       var wrong = shuffle(ws.filter(function (x) { return x.w !== it.w; })).slice(0, 3).map(function (x) { return x.w; });
       if (wrong.length === 3) QPOOL.push({ cat: '词语表·看拼音选词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '这是四上词语表里的哪个词？', opts: shuffle([it.w].concat(wrong)), ans: it.w, tip: '「' + it.w + '」读作 ' + it.p + '。' });
-      QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（在米字格里按笔顺写）', ans: it.w, tip: '正确写法：' + it.w + '（' + it.p + '）' });
+      QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（在米字格里按笔顺写）', ans: it.w, hint: (window.YwHints ? YwHints.forWord(it.w) : null), tip: '正确写法：' + it.w + '（' + it.p + '）' });
     });
-    xz.forEach(function (u) { (u.chars || []).forEach(function (it) { QCARD.push({ type: 'write', cat: '写字·看拼音写汉字', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写汉字', ans: it.c, tip: '正确写法：' + it.c + '（' + it.p + '）' }); }); });
+    xz.forEach(function (u) { (u.chars || []).forEach(function (it) { QCARD.push({ type: 'write', cat: '写字·看拼音写汉字', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写汉字', ans: it.c, hint: (window.YwHints ? YwHints.forChar(it.c) : null), tip: '正确写法：' + it.c + '（' + it.p + '）' }); }); });
     var used = {};
     sz.forEach(function (it) {
       if (used[it.c]) return; used[it.c] = 1;
@@ -144,7 +144,7 @@
       if (x.l.replace(/[，。！？；\s]/g, '').length < 4) return;
       var wrong = shuffle(allLines.filter(function (y) { return y.l !== x.l; })).slice(0, 3).map(function (y) { return y.l; });
       if (wrong.length === 3) QPOOL.push({ cat: '古诗词·上下句', q: '「' + esc(x.prev) + '」的下一句是？', sub: '《' + x.t + '》', opts: shuffle([x.l].concat(wrong)), ans: x.l, tip: x.prev + x.l });
-      QCARD.push({ type: 'write', cat: '填空·古诗上下句', q: '「' + esc(x.prev) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: '《' + x.t + '》补出下一句', ans: x.l, tip: x.prev + x.l });
+      QCARD.push({ type: 'write', cat: '填空·古诗上下句', q: '「' + esc(x.prev) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: '《' + x.t + '》补出下一句', ans: x.l, hint: { kind: 'generic', label: '提示', text: '先想一想这首诗的下一句是什么，再按笔顺写出来。' }, tip: x.prev + x.l });
     });
     rj.forEach(function (g) { (g.items || []).forEach(function (it) {
       var others = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.src && x.t !== it.t; }));
@@ -152,7 +152,7 @@
       var half = it.t.indexOf('，');
       if (half > 0) {
         var tail = it.t.slice(half + 1), heads = it.t.slice(0, half + 1);
-        QCARD.push({ type: 'write', cat: '填空·日积月累', q: '「' + esc(heads) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: g.kind + (it.src ? '（出自 ' + it.src + '）' : '') + ' 补出下一句', ans: tail, tip: it.t });
+        QCARD.push({ type: 'write', cat: '填空·日积月累', q: '「' + esc(heads) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: g.kind + (it.src ? '（出自 ' + it.src + '）' : '') + ' 补出下一句', ans: tail, hint: { kind: 'generic', label: '提示', text: '先想一想这句名言或谚语的下一句是什么，再按笔顺写出来。' }, tip: it.t });
         var tails = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.t !== it.t; }).map(function (x) { var k = x.t.indexOf('，'); return k > 0 ? x.t.slice(k + 1) : x.t; })).slice(0, 3);
         if (tails.length === 3) QPOOL.push({ cat: '日积月累·填空', q: '「' + esc(heads) + '」的下一句是？', sub: g.kind, opts: shuffle([tail].concat(tails)), ans: tail, tip: it.t });
       }
@@ -552,7 +552,8 @@
     }
     var area = $('pkQArea');
     if (!area) return;
-    area.innerHTML = '<div class="pkb-qcard"><div class="pkb-qtop"><span class="pkb-cat">' + esc(q.cat) + '</span><span class="pkb-sub">' + esc(q.sub || '') + '</span></div><div class="pkb-q">' + q.q + '</div>' + answerArea + '<div id="pkCardFb"></div></div>';
+    var hintHtml = (q.hint && q.hint.text) ? '<div class="pkb-hint"><b>💡 ' + esc(q.hint.label || '提示') + '</b>：' + esc(q.hint.text) + '</div>' : '';
+    area.innerHTML = '<div class="pkb-qcard"><div class="pkb-qtop"><span class="pkb-cat">' + esc(q.cat) + '</span><span class="pkb-sub">' + esc(q.sub || '') + '</span></div><div class="pkb-q">' + q.q + '</div>' + hintHtml + answerArea + '<div id="pkCardFb"></div></div>';
     paintHud(); updateLog();
     if (q.type === 'write') {
       if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok, text, info) { if (!st || st.over) return; cardAnswer(q.ans, !!(info && info.helped)); } });
@@ -690,7 +691,8 @@
     open: openHome, close: closePk, getSel: function () { return sel; }, getState: function () { return st; },
     getMe: function () { return meStu; }, getRival: function () { return rivalStu; },
     pace: function () { return { raceFactor: AI_RACE_FACTOR, raceMin: AI_RACE_MIN, cardBase: AI_CARD_BASE, cardPerChar: AI_CARD_PER_CHAR, cardMin: AI_CARD_MIN, cardMax: AI_CARD_MAX }; },
-    startBattle: startBattle, finish: finish, exit: exitBattle, recommend: recommendOpponent
+    startBattle: startBattle, finish: finish, exit: exitBattle, recommend: recommendOpponent,
+    getCards: function () { if (!QCARD.length) buildPool(); return QCARD; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPk); else initPk();
