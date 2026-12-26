@@ -3,9 +3,9 @@
    笔顺校验：从楷书中线起点出发，沿中线走到终点附近即通过
    ============================================================ */
 const TRACE_Y = 900;          /* 楷书数据坐标 → 画面坐标： y画面 = 900 - y数据 */
-const START_TOL = 190;        /* 起点容差（1024 坐标系，约 55px） */
-const END_TOL = 230;          /* 终点容差 */
-const TRACK_TOL = 175;        /* 描线偏离中线的容差 */
+const START_TOL = 265;        /* 起点容差（1024 坐标系，约 62px）：对准红点附近下笔即可 */
+const END_TOL = 325;          /* 终点容差：收笔离终点稍远也算描到 */
+const TRACK_TOL = 255;        /* 描线偏离中线的容差：手抖、画弯一点仍算在笔道上 */
 
 let wrTab = 'trace';
 let wrLevel = 'all';
@@ -210,7 +210,7 @@ function onTraceDown(e) {
   if (!m || !m.length) return;
   const d0 = Math.sqrt((p[0] - m[0][0]) * (p[0] - m[0][0]) + (p[1] - m[0][1]) * (p[1] - m[0][1]));
   if (d0 > START_TOL) {
-    t.tipMsg = '从红点出发哦，红点就是这一笔的起点。'; t.tipCls = 'bad';
+    t.tipMsg = '要从红点附近下笔哦，红点就是这一笔的起点。'; t.tipCls = 'bad';
     const tipEl = $('traceTip'); if (tipEl) { tipEl.textContent = t.tipMsg; tipEl.className = 'trace-tip bad'; }
     const dot = $('traceDot'); if (dot) { dot.classList.remove('shake'); void dot.getBoundingClientRect(); }
     return;
@@ -242,8 +242,11 @@ function onTraceUp(e) {
   if (!last || !end) return;
   const endD = Math.sqrt((last[0] - end[0]) * (last[0] - end[0]) + (last[1] - end[1]) * (last[1] - end[1]));
   const shortStroke = info.total < 175;
-  const reached = shortStroke ? true : (t.maxS >= info.total * 0.78);
-  const ok = t.startOk && reached && endD <= END_TOL;
+  const nearEnd = endD <= END_TOL;
+  const tracedEnough = t.maxS >= info.total * (shortStroke ? 0.55 : 0.72);
+  /* 长笔画：描到 72% 以上并在终点附近收笔，或一路描到 90% 以上（收笔略超也没关系）；
+     点、短提这类短笔画：落点离终点不远，或顺着笔道走过一半以上即可（轻点一下也认） */
+  const ok = t.startOk && (shortStroke ? (nearEnd || tracedEnough) : ((tracedEnough && nearEnd) || t.maxS >= info.total * 0.9));
   if (ok) {
     t.completed[t.cur] = true; t.cur++;
     t.pts = []; t.maxS = 0; t.tipMsg = '写对啦！' + (t.cur < t.total ? '接着写下一笔。' : ''); t.tipCls = 'good';
@@ -251,7 +254,9 @@ function onTraceUp(e) {
     if (t.cur >= t.total) finishTrace(); else renderTracePanel();
   } else {
     t.hints++;
-    t.pts = []; t.maxS = 0; t.tipMsg = '没描准：要从红点出发，沿着笔画一直描到终点。再试一次吧！'; t.tipCls = 'bad';
+    t.pts = []; t.maxS = 0;
+    t.tipMsg = t.startOk ? '差一点就描准啦！沿着橙色笔画描到终点附近再松手，再来一次吧～' : '要从红点附近下笔哦，红点就是这一笔的起点。再来一次吧！';
+    t.tipCls = 'bad';
     sfx(false);
     renderTracePanel();
     if (t.hints >= 3 && t.hints % 2 === 1) setTimeout(function () { if (trace === t && !t.done && !t.drawing) runTraceDemo(); }, 650);
