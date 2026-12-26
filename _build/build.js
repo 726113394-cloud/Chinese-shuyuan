@@ -15,7 +15,7 @@ console.log('AUDIO COVERAGE ' + audioAudit.candidateCount + ' 条朗读文本全
 
 const CSS_FILES = ['style.css', 'style_fx.css', 'style_pkfx.css', 'style_pk.css', 'style_guide.css'];
 const DATA_FILES = ['hanzi_data.js', 'hanzi_4a.js', 'hanzi_jy.js', 'data_pinyin.js', 'data_write.js', 'data_poems.js', 'audio_tts.js', 'audio_real.js', 'data_tb4a.js', 'data_tb_all.js', 'data_pk_roster.js', 'data_final2026.js', 'data_words3.js', 'data_jy.js'];
-const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_grid.js', 'app_tb_center.js', 'app_nav.js', 'pkfx.js', 'app_pk.js', 'app_boot.js', 'app_jy.js', 'app_fx.js', 'app_glass_motion.js', 'app_guide.js'];
+const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_grid.js', 'app_tb_center.js', 'app_nav.js', 'pkfx.js', 'app_pk.js', 'app_boot.js', 'app_jy.js', 'app_fx.js', 'app_glass_motion.js', 'app_guide.js', 'app_uisfx.js'];
 
 let template = read('template.html');
 const css = CSS_FILES.map(read).join('\n');
