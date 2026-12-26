@@ -108,7 +108,8 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     check('动效「丰富」：国风氛围粒子启动并推进，卡片容器启用 3D 透视', st.motion === 3 && st.saved.motion === 3 && /(^| )fx-3( |$)/.test(st.html) && m3.cardAnim === 'fxCardIn' && m3.ambient.on === true && m3.ambient.count >= 12 && m3.ambient.time > 0.1 && m3.ambientDisplay === 'block' && m3.ambientSize[0] > 0 && m3.persp === '900px' && /丰富：/.test(m3.note), { motion: st.motion, ambient: m3.ambient, ambientDisplay: m3.ambientDisplay, ambientSize: m3.ambientSize, persp: m3.persp });
     await shot('fx_03_motion3_mobile');
 
-    /* 涟漪：真实鼠标按下关闭按钮 */
+    /* 涟漪：真实鼠标按下关闭按钮（较矮的手机屏上先把弹窗底部按钮滚进视口） */
+    await evalJS('document.getElementById("setClose").scrollIntoView({block:"center"})'); await sleep(180);
     const closeRect = await evalJS('(function(){var r=document.getElementById("setClose").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()');
     await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: closeRect.x, y: closeRect.y });
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: closeRect.x, y: closeRect.y, button: 'left', clickCount: 1 });
