@@ -124,7 +124,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
 
     /* 5. 老师选题面板：单独选「2026四上期末综合情境卷」正好 42 题，可生成新版作业码与打印整卷 */
     await evalJS('jyApp.landing()'); await sleep(250);
-    await evalJS('document.getElementById("jyFinalPick").click()'); await sleep(350);
+    await evalJS('jyApp.unlockTeacher("2456"); document.getElementById("jyFinalPick").click()'); await sleep(350);
     const bld = await evalJS('(function(){var rows=[...document.querySelectorAll("#jyQList .jy-qrow")];var chip=document.querySelector(\'#jyBody [data-jylesson="paper_2026_final"]\');return {role:jyApp.state.builder.role,chipOn:!!chip&&chip.classList.contains("on"),rows:rows.length,tags:rows.length?rows[0].querySelector(".jy-papertag")?rows[0].querySelector(".jy-papertag").textContent:"":""};})()');
     check('点「老师选题/布置作业」直接选中期末卷，列出 42 题并标注老师卷', bld.role === 'teacher' && bld.chipOn && bld.rows === 42 && bld.tags === '老师卷', bld);
     await evalJS('document.getElementById("jyPickAll").click()'); await sleep(200);
