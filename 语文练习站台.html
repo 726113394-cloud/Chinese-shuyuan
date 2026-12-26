@@ -1539,6 +1539,8 @@ body.lg-on .cards .card,body.lg-on .home-stats .stat-chip{animation:fxGlassFadeI
 .pkb-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
 .pkb-log{flex:1 1 180px;min-width:0;font-size:.78rem;color:#5a6782;line-height:1.5;min-height:1.2em}
 .pkb-writehint{font-size:.8rem;color:#6b7892;font-weight:600;line-height:1.6;margin:8px 0 0}
+.pkb-hint{margin:4px 0 10px;padding:8px 11px;border-radius:12px;background:#f5f3ff;border:1px solid #ddd3fb;color:#4a3b8a;font-size:.86rem;font-weight:600;line-height:1.68;text-align:left;word-break:break-word}
+.pkb-hint b{color:#5b21b6;font-weight:800}
 .pkb-qcard #pkGrid{display:flex;justify-content:center;margin-top:6px}
 
 /* ---------- 战后评级 ---------- */
@@ -4407,6 +4409,302 @@ function jyBuildAuto() {
 
 /* 老师提供的 2026 期末综合情境卷（data_final2026.js）与期末字词三轮默写（data_words3.js）追加在最后，前 189 题顺序保持不变以兼容旧作业码 */
 const JY_BANK = JY_WORKBOOK.concat(JY_EXTRA, jyBuildAuto(), (typeof JY_FINAL !== 'undefined' ? JY_FINAL : []), (typeof JY_WORDS3 !== 'undefined' ? JY_WORDS3 : []));
+
+/* ===== data_hints.js ===== */
+/* ============================================================
+   书写题「不露答案」的提示数据（四上词语表 / 写字表）
+   - WORD_HINTS：每个词语一句儿童能懂的意思或用法提示，不出现该词语本身
+   - CHAR_HINTS：词语表里找不到的写字表生字，用「词语留空 + 简短解释」提示，
+     解释里不出现要写的那个字（原来这些字会直接显示答案）
+   ============================================================ */
+'use strict';
+
+const WORD_HINTS = {
+  '奇观': '雄伟、美丽而又少见的景象',
+  '据说': '听别人这样说，不一定亲眼见到，常放在句首',
+  '人山人海': '聚集的人非常多，挤得像山和海一样',
+  '顿时': '立刻、一下子，表示时间非常短',
+  '风平浪静': '水面没有风浪，很平静；也比喻平安无事',
+  '逐渐': '慢慢地、一点一点地发生变化',
+  '齐头并进': '几方面同时前进，不分先后',
+  '浩浩荡荡': '水势广大的样子；也形容队伍壮阔、声势很大',
+  '山崩地裂': '山塌下来、地裂开来，形容声音或变化极大',
+  '霎时': '极短的时间，一眨眼之间',
+  '余波': '风波过后留下的影响或水波',
+  '繁星': '夜空中又多又密的星星',
+  '密密麻麻': '非常密集，一个挨着一个，空隙很小',
+  '忘记': '不记得了，事情从脑海里消失',
+  '谈话': '两个人在一起交流、聊天',
+  '渐渐': '慢慢地，一点一点地发生变化',
+  '模糊': '看不清楚、不分明',
+  '周围': '附近的一圈地方，环绕在四周',
+  '飞舞': '在空中飞旋飘动，像跳舞一样',
+  '柔和': '温和、不强烈，让人感觉舒服',
+  '梦幻': '像梦境一样美丽而不真实',
+  '怀抱': '胸前两臂环抱的地方；也指拥抱、关爱',
+  '沉睡': '睡得很熟很深，还没有醒来',
+  '暖洋洋': '阳光或热气温和地照着，感觉暖和舒适',
+  '舒适': '舒服、安适，身体或心情很放松',
+  '揭晓': '公布结果，让大家都知道',
+  '身份': '一个人在集体或社会中处的地位、资格',
+  '暖和': '天气不冷也不热，温度让人舒服',
+  '的确': '确实、实实在在，完全正确',
+  '曾经': '过去有过某种经历或情况',
+  '打滚': '身体在地上翻来翻去地滚动',
+  '水沟': '田间或路边引水、排水的小沟',
+  '注视': '集中目光盯着一个地方看',
+  '蚊子': '一种会飞的小昆虫，雌的会吸人血',
+  '即使': '就算、哪怕，表示假设让步',
+  '问题': '需要回答或解决的疑难事情',
+  '绳子': '用麻或棉线拧成的细长条，用来捆东西',
+  '苍蝇': '一种会飞的小昆虫，常在脏地方停留',
+  '证明': '用事实或道理来说明是真的、可信的',
+  '相互': '彼此，双方对着做同样的事',
+  '配合': '分工合作，一起把事情做好',
+  '研究': '认真地探索、考察，弄清事物的规律',
+  '类似': '大致相像，差不多一样',
+  '能够': '有能力做到，可以做到',
+  '帽子': '戴在头上的用品，用来遮阳或保暖',
+  '脑袋': '头的俗称，也指脑筋、思考能力',
+  '舒服': '身体或心情轻松愉快，不难受',
+  '假如': '如果、要是，表示假设',
+  '设法': '想办法、动脑筋去解决问题',
+  '懂事': '明白事理，知道该怎么做',
+  '一溜烟': '形容跑得很快，转眼不见了',
+  '各式各样': '样式很多，什么样子的都有',
+  '摆放': '把东西按一定位置放好、陈列出来',
+  '玻璃': '透明、易碎的固体材料，可做窗子、杯子',
+  '提纲': '一项内容的主要要点，像网的粗绳一样总领全文',
+  '生锈': '金属表面被氧化，长出一层红褐色的东西',
+  '泡沫': '液体表面聚起的小气泡，也比喻虚假不实的东西',
+  '综合': '把各方面合在一起，进行总体考察',
+  '氧气': '空气中供人和动物呼吸的气体',
+  '结账': '付清消费的钱款，把账目算清',
+  '矿物': '地壳中天然形成的、有一定成分的岩石或物质',
+  '俱乐部': '大家聚在一起开展文体活动的组织或场所',
+  '爬山虎': '一种攀在墙上生长的藤本植物，叶子像虎爪',
+  '操场': '学校里供学生做操、跑步、打球的大片平地',
+  '嫩绿': '像刚长出的新叶那样鲜亮的绿色',
+  '新鲜': '刚摘下来或刚做出来，没有变旧；也指新奇',
+  '均匀': '分布一样多、一样匀，没有多也没有少',
+  '空隙': '中间空着的小地方，或空出来的时间',
+  '叶柄': '叶子和茎连接的那一小段细柄',
+  '触角': '昆虫头上像天线一样的器官，用来探路和感觉',
+  '弯曲': '不直，向一边弯过来',
+  '痕迹': '物体留下印记或走过留下的迹象',
+  '瞧不起': '看低别人，觉得别人不行',
+  '牢固': '结实、稳固，不容易坏',
+  '住宅': '供人居住的房屋',
+  '选择': '从几个里挑出最合适的',
+  '住址': '居住的地方，通常指门牌号码和路名',
+  '大厅': '宽敞的大房间，用来会客或集会',
+  '柔弱': '柔软、弱小，经不起风吹雨打',
+  '平坦': '地面又平又宽，没有高低起伏',
+  '光滑': '表面平整、不粗糙，摸上去很顺',
+  '修理': '把损坏的东西修好，让它恢复原样',
+  '重要': '具有很大意义或作用，不能忽视',
+  '增长': '数量或程度增加、提高',
+  '宇宙': '包括地球、太阳、星星在内的无限空间',
+  '黑乎乎': '颜色很黑，或光线很暗，看不清楚',
+  '翻身': '翻转身体；也比喻从苦难中获得解放',
+  '下降': '从高处往低处落，数量减少',
+  '精疲力竭': '精神非常疲倦，力气也用尽了',
+  '飘动': '随风轻轻摆动、浮动',
+  '照耀': '强烈的光线照在物体上',
+  '四肢': '人的两只手和两只脚',
+  '奔流不息': '水流不停地向前急速流去',
+  '茂盛': '草木长得又多又旺',
+  '整个': '全部，完整的一个，没有缺少',
+  '喷射': '液体、气体等受挤压向外急速喷出',
+  '气急败坏': '上气不接下气，十分慌张恼怒',
+  '严厉': '态度严肃，要求很严格，一点不放松',
+  '立即': '马上、立刻，一刻也不耽误',
+  '执行': '照着计划、命令去做',
+  '敬佩': '尊敬、佩服，从心里服气',
+  '坚定': '立场、意志稳定，决不动摇',
+  '忍受': '把痛苦、委屈等硬扛下来',
+  '遭受': '受到不幸或损害',
+  '尽管': '即使、就算，表示让步；也表示不用顾虑',
+  '屈服': '向压力低头，放弃反抗',
+  '肝脏': '人体内最大的消化器官，能解毒、造血',
+  '获得': '得到、取得',
+  '花卉': '花草的总称，也指供观赏的植物',
+  '玫瑰': '一种有刺的花，花朵香艳，常象征爱情',
+  '牡丹': '花朵硕大、色彩艳丽的名贵花，被称为花中之王',
+  '花蕾': '还没有开放的花苞',
+  '茉莉': '一种开着白色小花的植物，香气很浓，可制花茶',
+  '海棠': '一种春天开花的树，花色粉红，果实酸甜',
+  '麻雀': '一种常见的小鸟，羽毛褐色，常叽叽喳喳成群飞',
+  '悄悄': '声音很轻，不让人知道',
+  '猛烈': '气势大、力量强，来得很急',
+  '无可奈何': '没有一点办法，只好这样',
+  '身躯': '身体，有时也指物的主体部分',
+  '掩护': '用身体或行动挡住，保护别人不被发现或受到伤害',
+  '紧张': '心里不安、着急；也指激烈或急迫',
+  '浑身': '全身上下',
+  '牺牲': '为了正义或他人利益献出生命或利益',
+  '庞大': '体积、数量特别大，大得惊人',
+  '强大': '力量雄厚，实力很强',
+  '力量': '力气，或能发挥作用的能力',
+  '勇气': '不怕困难、敢于向前的胆量',
+  '石级': '用石头铺成的台阶',
+  '发颤': '因为害怕、寒冷或激动而身体轻轻抖动',
+  '年纪': '人从出生到现在的岁数',
+  '奋力': '鼓起全部力气去做',
+  '猴子': '一种灵活好动的动物，会爬树，样子有点像人',
+  '纪念': '用行动或物品记住某人某事，留作想念',
+  '笑呵呵': '开心地笑着的样子，满脸笑容',
+  '鼓舞': '使别人振作起来、增添信心',
+  '崇山峻岭': '高大、险峻的山岭，形容山势雄伟',
+  '盘旋': '环绕着飞或走，转圈前进',
+  '扩建': '把原来的建筑或规模扩大',
+  '修筑': '修建、建造，如修路、筑墙',
+  '平整': '平得很整齐，没有坑洼',
+  '打仗': '进行战争或战斗',
+  '自然': '不勉强、不造作；也指山川草木、风雨雷电等万物组成的世界',
+  '当地': '说话的人所在的地方，本地',
+  '耗费': '消耗、用掉时间、精力或财物',
+  '大量': '数量很多，数目很大',
+  '智慧': '聪明才智，认识事物和解决问题的能力',
+  '工程': '需要投入大量人力物力完成的建设项目',
+  '奇迹': '极不寻常、难以想象的事情或成就',
+  '柱子': '建筑物中直立支承屋顶或楼板的长条形构件',
+  '栏杆': '设在边缘或路旁的横木、铁条等围护设施',
+  '人物': '文学作品中描写的人，或某个方面有代表性的人',
+  '神清气爽': '精神振作，心情舒畅，头脑清醒',
+  '建筑': '修建房屋、桥梁等；也指修建成的房屋等',
+  '耸立': '高高地直立着，向上突起',
+  '半山腰': '山的中部，离山顶和山脚都差不多的地方',
+  '金碧辉煌': '建筑或陈设华丽精致，光彩耀眼',
+  '镜子': '能照出人或物体形象的玻璃制品',
+  '隐隐约约': '看得很不清楚，模模糊糊的',
+  '游人': '到各处游览观赏的人',
+  '狮子': '一种大型猛兽，雄的脖子周围有长长的鬃毛',
+  '姿态': '人或物体呈现出的样子、架势',
+  '陵寝': '帝王或王后的坟墓',
+  '景观': '可以观赏的景色、景物',
+  '丝绸': '用蚕丝或人造丝织成的光滑柔软的纺织品',
+  '虽然': '表示让步的连词，承认事实但后面意思转折',
+  '拳头': '五指向手心握紧后的手',
+  '故意': '有意地、存心地去做某事',
+  '神气': '精神饱满、得意，看上去很了不起的样子',
+  '忙乱': '事情多又急，一片慌乱',
+  '鞋子': '穿在脚上，用来走路、保护脚的东西',
+  '助威': '从旁鼓动、帮助增加声势',
+  '胳膊': '肩膀到手腕之间的手臂部分',
+  '纷纷': '接连不断，一个接一个地；也指多而杂乱',
+  '可笑': '让人忍不住发笑，或叫人觉得荒唐',
+  '无缘无故': '没有任何原因，平白无故地',
+  '文艺': '文学和艺术的总称',
+  '表演': '把技艺、节目等当众演出来',
+  '角色': '戏剧、电影中演员扮演的人物',
+  '排练': '正式演出前反复练习',
+  '主意': '心里的想法、办法或打算',
+  '通情达理': '懂得道理，说话做事合情合理',
+  '充分': '足够、尽量，没有欠缺',
+  '提示': '把线索或要点指出来，帮助别人想起来',
+  '演技': '表演的技巧和水平',
+  '撤换': '把原来的换下来，用新的代替',
+  '等候': '等着，等待',
+  '哄堂大笑': '满屋子的人一起大笑起来',
+  '垂头丧气': '低着头没有精神，失望灰心的样子',
+  '韭菜': '一种多年生的蔬菜，叶子扁长，有特殊香味',
+  '芹菜': '一种茎叶可吃的蔬菜，有清香味',
+  '辣椒': '一种果实细长、味道辛辣的蔬菜',
+  '红薯': '一种地下长块根、可蒸煮吃的农作物，又叫地瓜',
+  '莲藕': '莲花水下的地下茎，有孔，可以吃',
+  '芋头': '一种地下长着褐色球茎、煮熟后软糯的植物',
+  '主席': '主持会议或委员会的主要负责人',
+  '举行': '开展、进行活动或会议等',
+  '心情': '心里的感受和情绪状态',
+  '补充': '在原有基础上再增加，使更完整',
+  '激动': '情绪受到刺激而兴奋、不平静',
+  '状态': '人或事物表现出来的情况、样子',
+  '奉献': '不求回报地付出、献给他人或集体',
+  '运动员': '参加体育比赛的人',
+  '训练': '有计划地反复练习，提高本领',
+  '建设': '创立、兴办，把国家或地方发展起来',
+  '勤劳': '不怕辛苦，努力劳动',
+  '邀请': '有礼貌地请别人来参加',
+  '崛起': '像山峰一样突起；也指迅速强大起来',
+  '严肃': '神情或气氛庄重，不随便说笑',
+  '干脆': '直截了当、爽快；也指食物酥脆',
+  '默默': '不说话，不出声，静悄悄地',
+  '若有所思': '好像在思考着什么，神情专注',
+  '清晰': '清楚、明白，一点也不模糊',
+  '离开': '从原来的地方走开，与人或物分开',
+  '随便': '不受拘束，怎么方便怎么做；也指不认真',
+  '忘怀': '忘记，不再放在心上',
+  '非凡': '不平常，超出一般，很不寻常',
+  '惩处': '处罚、处分，对错误行为进行制裁',
+  '训斥': '用严厉的话批评、指责',
+  '燃烧': '物质着火发光发热',
+  '响亮': '声音又大又清楚，传得很远'
+};
+
+const CHAR_HINTS = {
+  '堤': '河（　）——挡水的土石建筑',
+  '堵': '（　）车——道路被挡住，车辆走不动',
+  '墙': '砖（　）——用砖砌成的房屋隔断',
+  '寂': '（　）静——非常安静，没有一点声音',
+  '热': '（　）闹——人多、声音大，场面很活跃',
+  '躺': '（　）下——身体平放下来休息',
+  '擦': '（　）洗——用布或手来回抹，弄干净',
+  '探': '（　）望——伸头或走近看远处的情况',
+  '涨': '（　）潮——水位往上升',
+  '嘴': '（　）巴——人和动物吃东西、说话的部位',
+  '驾': '（　）驶——操纵车、船等交通工具',
+  '驶': '驾（　）——操纵车船向前走',
+  '扣': '（　）子——衣服上用来系住两边的小圆片',
+  '筒': '笔（　）——用来装笔的圆管状文具',
+  '搂': '（　）住——用手臂抱着',
+  '壁': '墙（　）——房屋的隔断，也指陡峭的山石面',
+  '专': '（　）心——注意力集中在一件事上',
+  '较': '比（　）——把两样东西放在一起看高低好坏',
+  '腿': '（　）脚——人走路、跑步用的下肢',
+  '醒': '（　）来——从睡梦中睁开眼睛，不再睡着',
+  '缓': '（　）慢——速度不快，慢慢进行',
+  '踏': '（　）步——用脚踩地向前走',
+  '丈': '（　）量——用尺子量长短；也指测量',
+  '撑': '（　）伞——把伞打开举起来挡雨遮阳',
+  '填': '（　）空——在空白处写上内容',
+  '颗': '一（　）星星——量词，用于小而圆的东西',
+  '嗅': '（　）觉——鼻子闻到气味的感觉',
+  '哩': '好（　）——语气词，用在句末，相当于“呢”',
+  '陡': '（　）坡——斜度很大、很滑的山坡',
+  '链': '铁（　）——由一个个铁环连接成的长条',
+  '颠': '（　）倒——上下或前后的位置弄反了',
+  '攀': '（　）登——抓住东西往高处爬',
+  '啦': '来（　）——放在句末表示语气，相当于“了、啊”',
+  '砖': '（　）头——用泥土烧成的方形建筑材料',
+  '隔': '（　）开——把两样东西分在两边，互不相连',
+  '扶': '（　）着——用手轻轻托着或撑着，让东西不倒',
+  '绕': '（　）过——从旁边拐弯走过去，不直接穿过',
+  '幅': '一（　）画——量词，用于画、布等',
+  '栽': '（　）树——把树苗种到土里',
+  '萨': '（　）克斯——一种常见的西洋管乐器，吹奏时声音悠扬',
+  '昭': '（　）示——明白地表示出来，让大家都清楚',
+  '堰': '水（　）——拦河挡水、调节水量的水利建筑',
+  '尼': '（　）姑——出家修行的女性佛教徒',
+  '廊': '长（　）——园林里带顶的长通道，供人行走休息',
+  '鹅': '白（　）——脖子长长的白色水鸟，会游泳',
+  '骑': '（　）马——跨坐在马背上',
+  '竖': '（　）立——直立起来，直立不倒',
+  '竟': '（　）然——出乎意料，没有想到会这样',
+  '胸': '（　）口——脖子下面、肚子上面的身体部位',
+  '拖': '（　）地——用墩布等把地面擦干净',
+  '握': '（　）手——两个人伸手相牵，表示友好或约定',
+  '摔': '（　）倒——身体失去平衡跌到地上',
+  '俩': '我（　）——我们两个人（口语）',
+  '推': '（　）门——用手施加力量，使门向前移动打开',
+  '摘': '（　）果子——把树上的果实用手取下来',
+  '蒜': '大（　）——一种有辛辣味的调味蔬菜，瓣儿抱成一团',
+  '姜': '生（　）——一种有辣味的块茎调味蔬菜，常用来去腥',
+  '抛': '（　）球——用手把球扔出去',
+  '亿': '一（　）——数目，一万个万',
+  '词': '生（　）——课文里要求学会的字和语汇',
+  '塞': '堵（　）——把洞口或缝隙堵住'
+};
 </script>
 <script>/* ===== 背景音乐（外置 audio/bgm/*.m4a，按需加载，不内嵌） ===== */
 const MUSIC_BANK = [{"id":"qingpingle","name":"清平乐","src":"audio/bgm/qingpingle.m4a","dur":"02:08","bytes":1579300},{"id":"zhulin","name":"竹林","src":"audio/bgm/zhulin.m4a","dur":"03:38","bytes":2646348},{"id":"beiming","name":"悲鸣","src":"audio/bgm/beiming.m4a","dur":"02:03","bytes":1492984},{"id":"chanxin","name":"静心空灵的禅音","src":"audio/bgm/chanxin.m4a","dur":"02:20","bytes":1719229},{"id":"guqin","name":"古琴·东方禅意音乐","src":"audio/bgm/guqin.m4a","dur":"02:17","bytes":1678456},{"id":"taifengdian","name":"太疯癫 (Inst.)","src":"audio/bgm/taifengdian.m4a","dur":"03:16","bytes":2387432},{"id":"dianqiuxiang","name":"点秋香 (Inst.)","src":"audio/bgm/dianqiuxiang.m4a","dur":"02:47","bytes":2045226},{"id":"liushuitaohua","name":"流水桃花","src":"audio/bgm/liushuitaohua.m4a","dur":"02:17","bytes":1674943},{"id":"feixueyuhua","name":"飞雪玉花","src":"audio/bgm/feixueyuhua.m4a","dur":"01:49","bytes":1312311},{"id":"jiangshangqingfeng","name":"江上清风游","src":"audio/bgm/jiangshangqingfeng.m4a","dur":"04:30","bytes":3305836}];</script>
@@ -7049,6 +7347,60 @@ if (typeof module !== 'undefined' && module.exports) module.exports = (typeof wi
   };
 })();
 
+/* ===== app_hints.js ===== */
+/* ============================================================
+   书写题提示（给 PK 个人题卡、教材同步「写字」「拼写」共用）
+   - 只给意思、用法或留空的词语/句子线索，绝不显示要写的字词本身
+   - 对外 window.YwHints：forWord(词语) / forChar(汉字) → { kind, label, text }
+   ============================================================ */
+'use strict';
+(function () {
+  function has(obj, k) { return obj && Object.prototype.hasOwnProperty.call(obj, k); }
+  function maskAll(text, ch) { return String(text || '').split(ch).join('（　）'); }
+
+  function forWord(word) {
+    var t = has(WORD_HINTS, word) ? WORD_HINTS[word] : '';
+    if (!t) t = '读准拼音，想想课文里哪个词语的意思和它相符，再按笔顺写出来。';
+    return { kind: 'meaning', label: '意思提示', text: t };
+  }
+
+  function forChar(ch) {
+    var D = (typeof TB4A !== 'undefined') ? TB4A : {};
+    var i, j, k;
+    var words = D.words || [];
+    for (i = 0; i < words.length; i++) {
+      if (words[i].w.indexOf(ch) >= 0) {
+        return { kind: 'word', label: '词语提示', text: maskAll(words[i].w, ch) + '　读作 ' + words[i].p };
+      }
+    }
+    var riji = D.riji || [];
+    for (i = 0; i < riji.length; i++) {
+      var items = riji[i].items || [];
+      for (j = 0; j < items.length; j++) {
+        if (items[j].t.indexOf(ch) >= 0) {
+          return { kind: 'sentence', label: '句子提示', text: '「' + maskAll(items[j].t, ch) + '」' };
+        }
+      }
+    }
+    var poems = D.poems || [];
+    for (i = 0; i < poems.length; i++) {
+      var lines = poems[i].lines || [];
+      for (j = 0; j < lines.length; j++) {
+        if (lines[j].indexOf(ch) >= 0) {
+          var from = poems[i].title.indexOf(ch) >= 0 ? '' : '《' + poems[i].title + '》里';
+          return { kind: 'poem', label: '诗句提示', text: from + '「' + maskAll(lines[j], ch) + '」' };
+        }
+      }
+    }
+    if (typeof CHAR_HINTS !== 'undefined' && has(CHAR_HINTS, ch)) {
+      return { kind: 'clue', label: '提示', text: CHAR_HINTS[ch] };
+    }
+    return { kind: 'generic', label: '提示', text: '读准拼音，想想课文里哪个词用到它，再按笔顺写出来。' };
+  }
+
+  window.YwHints = { forWord: forWord, forChar: forChar };
+})();
+
 /* ===== app_tb_center.js ===== */
 /* ============================================================
    教材同步 · 四上专项练习中心（覆盖旧教材同步页面）
@@ -7137,15 +7489,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = (typeof wi
     $('cReadNext').onclick = function () { st.q = pick(pool); cRead(); };
   }
 
-  function cHint(q) {
-    var D0 = D(), ch = q.c, w = (D0.words || []).find(function (x) { return x.w.indexOf(ch) >= 0; });
-    if (w) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>词语提示</b>：' + esc(w.w.split('').map(function (c) { return c === ch ? '（　）' : c; }).join('')) + '　读作 ' + esc(w.p) + '</div>';
-    var rj = (D0.riji || []).reduce(function (a, g) { return a.concat(g.items || []); }, []).find(function (x) { return x.t.indexOf(ch) >= 0; });
-    if (rj) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>句子提示</b>：「' + esc(rj.t.replace(ch, '（　）')) + '」</div>';
-    var line = (D0.poems || []).reduce(function (a, p) { return a.concat((p.lines || []).map(function (l) { return { l: l, t: p.title }; })); }, []).find(function (x) { return x.l.indexOf(ch) >= 0; });
-    if (line) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>诗句提示</b>：《' + esc(line.t) + '》里「' + esc(line.l.replace(ch, '（　）')) + '」</div>';
-    return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>提示</b>：这个字是「' + esc(ch) + '」——先照样子按笔顺写一遍，记住它。</div>';
+  /* 书写提示：只给意思 / 留空的词语或句子线索，不显示要写的字或词（详见 app_hints.js） */
+  function hintBox(h) {
+    if (!h || !h.text) return '';
+    return '<div class="set-note yw-hint" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>' + esc(h.label) + '</b>：' + esc(h.text) + '</div>';
   }
+  function cHint(q) { return hintBox(window.YwHints ? YwHints.forChar(q.c) : null); }
+  function cWordHint(w) { return hintBox(window.YwHints ? YwHints.forWord(w) : null); }
 
   /* ---------- 写字：米字格手写 ---------- */
   function cWrite() {
@@ -7190,7 +7540,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = (typeof wi
       $('cSNext').onclick = function () { st.q = null; cSpell(); };
       return;
     }
-    shell('🔤 拼写', '<p class="q-title" style="font-size:1.6em;letter-spacing:.06em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个词语（' + Array.from(q.w).length + ' 个字）</p><div id="cGW"></div>');
+    shell('🔤 拼写', '<p class="q-title" style="font-size:1.6em;letter-spacing:.06em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个词语（' + Array.from(q.w).length + ' 个字）</p>' + cWordHint(q.w) + '<div id="cGW"></div>');
     GridWrite.mount($('cGW'), q.w, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cSpell(); } });
   }
 
@@ -8481,9 +8831,9 @@ var PKFX = (function () {
     ws.forEach(function (it) {
       var wrong = shuffle(ws.filter(function (x) { return x.w !== it.w; })).slice(0, 3).map(function (x) { return x.w; });
       if (wrong.length === 3) QPOOL.push({ cat: '词语表·看拼音选词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '这是四上词语表里的哪个词？', opts: shuffle([it.w].concat(wrong)), ans: it.w, tip: '「' + it.w + '」读作 ' + it.p + '。' });
-      QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（在米字格里按笔顺写）', ans: it.w, tip: '正确写法：' + it.w + '（' + it.p + '）' });
+      QCARD.push({ type: 'write', cat: '拼写·看拼音写词语', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写词语（在米字格里按笔顺写）', ans: it.w, hint: (window.YwHints ? YwHints.forWord(it.w) : null), tip: '正确写法：' + it.w + '（' + it.p + '）' });
     });
-    xz.forEach(function (u) { (u.chars || []).forEach(function (it) { QCARD.push({ type: 'write', cat: '写字·看拼音写汉字', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写汉字', ans: it.c, tip: '正确写法：' + it.c + '（' + it.p + '）' }); }); });
+    xz.forEach(function (u) { (u.chars || []).forEach(function (it) { QCARD.push({ type: 'write', cat: '写字·看拼音写汉字', q: '<span class="pk-py">' + esc(it.p) + '</span>', sub: '看拼音写汉字', ans: it.c, hint: (window.YwHints ? YwHints.forChar(it.c) : null), tip: '正确写法：' + it.c + '（' + it.p + '）' }); }); });
     var used = {};
     sz.forEach(function (it) {
       if (used[it.c]) return; used[it.c] = 1;
@@ -8502,7 +8852,7 @@ var PKFX = (function () {
       if (x.l.replace(/[，。！？；\s]/g, '').length < 4) return;
       var wrong = shuffle(allLines.filter(function (y) { return y.l !== x.l; })).slice(0, 3).map(function (y) { return y.l; });
       if (wrong.length === 3) QPOOL.push({ cat: '古诗词·上下句', q: '「' + esc(x.prev) + '」的下一句是？', sub: '《' + x.t + '》', opts: shuffle([x.l].concat(wrong)), ans: x.l, tip: x.prev + x.l });
-      QCARD.push({ type: 'write', cat: '填空·古诗上下句', q: '「' + esc(x.prev) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: '《' + x.t + '》补出下一句', ans: x.l, tip: x.prev + x.l });
+      QCARD.push({ type: 'write', cat: '填空·古诗上下句', q: '「' + esc(x.prev) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: '《' + x.t + '》补出下一句', ans: x.l, hint: { kind: 'generic', label: '提示', text: '先想一想这首诗的下一句是什么，再按笔顺写出来。' }, tip: x.prev + x.l });
     });
     rj.forEach(function (g) { (g.items || []).forEach(function (it) {
       var others = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.src && x.t !== it.t; }));
@@ -8510,7 +8860,7 @@ var PKFX = (function () {
       var half = it.t.indexOf('，');
       if (half > 0) {
         var tail = it.t.slice(half + 1), heads = it.t.slice(0, half + 1);
-        QCARD.push({ type: 'write', cat: '填空·日积月累', q: '「' + esc(heads) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: g.kind + (it.src ? '（出自 ' + it.src + '）' : '') + ' 补出下一句', ans: tail, tip: it.t });
+        QCARD.push({ type: 'write', cat: '填空·日积月累', q: '「' + esc(heads) + '」<span style="color:#d9534f">＿＿＿＿＿＿</span>', sub: g.kind + (it.src ? '（出自 ' + it.src + '）' : '') + ' 补出下一句', ans: tail, hint: { kind: 'generic', label: '提示', text: '先想一想这句名言或谚语的下一句是什么，再按笔顺写出来。' }, tip: it.t });
         var tails = shuffle(rj.flatMap(function (x) { return x.items; }).filter(function (x) { return x.t !== it.t; }).map(function (x) { var k = x.t.indexOf('，'); return k > 0 ? x.t.slice(k + 1) : x.t; })).slice(0, 3);
         if (tails.length === 3) QPOOL.push({ cat: '日积月累·填空', q: '「' + esc(heads) + '」的下一句是？', sub: g.kind, opts: shuffle([tail].concat(tails)), ans: tail, tip: it.t });
       }
@@ -8910,7 +9260,8 @@ var PKFX = (function () {
     }
     var area = $('pkQArea');
     if (!area) return;
-    area.innerHTML = '<div class="pkb-qcard"><div class="pkb-qtop"><span class="pkb-cat">' + esc(q.cat) + '</span><span class="pkb-sub">' + esc(q.sub || '') + '</span></div><div class="pkb-q">' + q.q + '</div>' + answerArea + '<div id="pkCardFb"></div></div>';
+    var hintHtml = (q.hint && q.hint.text) ? '<div class="pkb-hint"><b>💡 ' + esc(q.hint.label || '提示') + '</b>：' + esc(q.hint.text) + '</div>' : '';
+    area.innerHTML = '<div class="pkb-qcard"><div class="pkb-qtop"><span class="pkb-cat">' + esc(q.cat) + '</span><span class="pkb-sub">' + esc(q.sub || '') + '</span></div><div class="pkb-q">' + q.q + '</div>' + hintHtml + answerArea + '<div id="pkCardFb"></div></div>';
     paintHud(); updateLog();
     if (q.type === 'write') {
       if (window.GridWrite) GridWrite.mount($('pkGrid'), q.ans, { onDone: function (ok, text, info) { if (!st || st.over) return; cardAnswer(q.ans, !!(info && info.helped)); } });
@@ -9048,7 +9399,8 @@ var PKFX = (function () {
     open: openHome, close: closePk, getSel: function () { return sel; }, getState: function () { return st; },
     getMe: function () { return meStu; }, getRival: function () { return rivalStu; },
     pace: function () { return { raceFactor: AI_RACE_FACTOR, raceMin: AI_RACE_MIN, cardBase: AI_CARD_BASE, cardPerChar: AI_CARD_PER_CHAR, cardMin: AI_CARD_MIN, cardMax: AI_CARD_MAX }; },
-    startBattle: startBattle, finish: finish, exit: exitBattle, recommend: recommendOpponent
+    startBattle: startBattle, finish: finish, exit: exitBattle, recommend: recommendOpponent,
+    getCards: function () { if (!QCARD.length) buildPool(); return QCARD; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPk); else initPk();
