@@ -77,7 +77,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     /* 统一已知档案：正确率 75%、延迟 1.0 秒，便于控制变量（真实成绩数据不变） */
     await evalJS('(function(){var C=window.__AI_CLASSES__;Object.keys(C).forEach(function(k){C[k].forEach(function(s){s.p=0.75;s.d=1.0;});});})()');
     const pace = await evalJS('ywPk.pace()');
-    check('分身答题节奏配置：抢答 = 档案节奏 d × 3.2 秒 × 0.9~1.2（d=2.1 典型约 6.0~8.1 秒/题）；题卡 = (5400 + 字数 × 2700) × 0.85~1.2、最少 6 秒', pace.raceFactor === 3.2 && pace.raceMin === 3200 && pace.cardBase === 5400 && pace.cardPerChar === 2700 && pace.cardMin === 6000 && pace.cardMax === 19000, pace);
+    check('分身略加强后的节奏配置：抢答 = 档案节奏 d × 3.0 秒 × 0.9~1.2（d=2.1 典型约 5.7~7.6 秒/题）；题卡 = (5100 + 字数 × 2550) × 0.85~1.2、最少 6 秒；准确率系数 0.74、范围 28%~68%', pace.raceFactor === 3.0 && pace.raceMin === 3200 && pace.cardBase === 5100 && pace.cardPerChar === 2550 && pace.cardMin === 6000 && pace.cardMax === 19000 && pace.accFactor === 0.74 && pace.accMin === 0.28 && pace.accMax === 0.68, pace);
 
     /* ---------- 2. 入口与学号选人面板 ---------- */
     const entry = await evalJS('(function(){var c=document.getElementById("cardPk");return {exists:!!c,txt:c?c.innerText.replace(/\\s+/g," "):""};})()');
@@ -99,7 +99,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     check('输入我的学号 1：显示「我 · 学号 1」档案（指数/答对率/节奏）与匹配等级，不显示姓名', /我 · 学号 1/.test(sel.me) && /档案答对率 75%/.test(sel.me) && /约 1\.0 秒\/题/.test(sel.me) && /ok/.test(sel.cls) && /当前匹配等级/.test(sel.status) && sel.statusDisp === 'block' && sel.dis === true, sel);
     await evalJS('document.getElementById("aiPkRecommend").click()'); await sleep(200);
     const rec = await evalJS('(function(){return {rival:document.getElementById("aiPkRivalNo").value,card:document.getElementById("aiPkRivalCard").innerText.replace(/\\s+/g," "),hint:document.getElementById("aiPkRecHint").innerText.replace(/\\s+/g," "),hintDisp:getComputedStyle(document.getElementById("aiPkRecHint")).display,dis:document.getElementById("aiPkStart").disabled};})()');
-    check('点「推荐对手」按匹配算法填入学号：对手档案只显示学号/等级/指数、档案与实战答对率，开始按钮可用', /^\d+$/.test(rec.rival) && rec.rival !== '1' && /🤖 对手 · 学号 /.test(rec.card) && /档案答对率 75%/.test(rec.card) && /PK 实战约 5[23]%/.test(rec.card) && /推荐 学号/.test(rec.hint) && rec.hintDisp === 'block' && rec.dis === false && rec.card.indexOf('undefined') < 0, rec);
+    check('点「推荐对手」按匹配算法填入学号：对手档案只显示学号/等级/指数、档案与实战答对率，开始按钮可用', /^\d+$/.test(rec.rival) && rec.rival !== '1' && /🤖 对手 · 学号 /.test(rec.card) && /档案答对率 75%/.test(rec.card) && /PK 实战约 55%/.test(rec.card) && /推荐 学号/.test(rec.hint) && rec.hintDisp === 'block' && rec.dis === false && rec.card.indexOf('undefined') < 0, rec);
     await evalJS('document.getElementById("aiPkSelf").click()'); await sleep(150);
     let rv = await evalJS('({v:document.getElementById("aiPkRivalNo").value,card:document.getElementById("aiPkRivalCard").innerText.replace(/\\s+/g," ")})');
     check('点「挑战自己的分身」：对手学号变成自己的学号', rv.v === '1' && /学号 1/.test(rv.card), rv);
@@ -124,8 +124,8 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     check('血条卡只显示「我」「学号 2 · 分身」与血量，不显示学生姓名；开局血条为 PKFX 可受击条', b0.hud.length === 2 && /^🙋 我 本人上场 100/.test(b0.hud[0]) && /100 \/ 100 血/.test(b0.hud[0]) && /学号 2 · 分身/.test(b0.hud[1]) && /100 \/ 100 血/.test(b0.hud[1]) && b0.bars === 2 && b0.names.me === '我' && b0.names.ai === '学号 2 · 分身', b0);
     await shot('pk_new_02_race_start');
 
-    // 4a. 让 AI 答错（随机值 0.55 > 实际答对率 0.525）：不应提前结束这一题
-    await evalJS('window.__origMR=Math.random;Math.random=function(){return 0.55;};');
+    // 4a. 让 AI 答错（随机值 0.6 > 实际答对率 0.555）：不应提前结束这一题
+    await evalJS('window.__origMR=Math.random;Math.random=function(){return 0.6;};');
     await sleep(4300);
     const aiWrong = await evalJS('(function(){var s=ywPk.getState();var box=document.getElementById("pkBox");return {title:document.querySelector("#pkBox .pkb-title").textContent,meHp:s.players[0].hp,aiHp:s.players[1].hp,aiRight:s.players[1].right,aiWrong:s.players[1].wrong,answeredMe:s.answers.me===undefined,optsEnabled:box.querySelectorAll("[data-pkopt]:not([disabled])").length,aiHud:box.querySelectorAll(".pkb-hpc")[1].innerText.replace(/\\s+/g," ")};})()');
     check('分身答错不提前结束：仍是第 1 题、学生还能作答，双方血量不变；AI 数据栏记录答错', /第 1 \/ 10 题/.test(aiWrong.title) && aiWrong.answeredMe === true && aiWrong.optsEnabled === 4 && aiWrong.meHp === 100 && aiWrong.aiHp === 100 && aiWrong.aiWrong >= 1 && aiWrong.aiRight === 0 && /答对 0/.test(aiWrong.aiHud), aiWrong);
@@ -156,7 +156,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await shot('pk_new_04_race_ai_hit');
 
     // 4d. 继续答对 4 题把分身打到 0 血（80→60→40→20→0），触发战后评级
-    await evalJS('Math.random=function(){return 0.55;};');
+    await evalJS('Math.random=function(){return 0.6;};');
     await sleep(1700); // 进入第 3 题
     for (let k = 0; k < 4; k++) {
       const qq = await evalJS('(function(){var s=ywPk.getState();return {title:document.querySelector("#pkBox .pkb-title").textContent,q:s.q?s.q.ans:"",aiHp:s.players[1].hp,over:s.over};})()');
@@ -194,9 +194,9 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await evalJS('(function(){window.__origST=window.setTimeout;window.__delays=[];window.setTimeout=function(fn,ms){if(ms>=3000)window.__delays.push(ms);return window.__origST.apply(window,arguments);};})()');
     await evalJS('document.getElementById("aiPkStart").click()'); await sleep(450);
     const card1 = await evalJS('(function(){var s=ywPk.getState(),box=document.getElementById("pkBox");return {title:document.querySelector("#pkBox .pkb-title").textContent,grid:!!document.querySelector("#pkGrid .gw-c"),tip:document.querySelector("#pkGrid .gw-tip")?document.querySelector("#pkGrid .gw-tip").textContent:"",hint:box.querySelector(".pkb-writehint")?box.querySelector(".pkb-writehint").textContent:"",hud:[...box.querySelectorAll(".pkb-hpc")].map(function(h){return h.innerText.replace(/\\s+/g," ");}),delays:window.__delays.slice(),mode:s.mode,qtype:s.q.type};})()');
-    check('个人题卡：第 1 / 8 题，米字格渲染并提示写错 3 次出示答案', /第 1 \/ 8 题/.test(card1.title) && card1.grid && /写错满 3 次会出示答案/.test(card1.tip) && /米字格/.test(card1.hint) && card1.mode === 'card' && card1.qtype === 'write', card1);
+    check('个人题卡：第 1 / 8 题，米字格渲染；连错满 5 次才出示答案、要完整描 2 遍、看答案完成攻击削弱', /第 1 \/ 8 题/.test(card1.title) && card1.grid && /写错满 5 次会出示答案/.test(card1.tip) && /要完整描 2 遍/.test(card1.tip) && /米字格/.test(card1.hint) && /连错满 5 次会出示正确笔顺/.test(card1.hint) && /完整描 2 遍/.test(card1.hint) && /攻击力会削弱到 0\.5～0\.9 倍/.test(card1.hint) && card1.mode === 'card' && card1.qtype === 'write', card1);
     check('个人题卡分身大幅减速：首张等待在 6～23 秒之间（按字数放慢约三成）', card1.delays.some(function (d) { return d >= 6000 && d <= 23000; }) && !card1.delays.some(function (d) { return d < 6000; }), card1.delays);
-    check('题卡 HUD 只显示我 / 学号 2 · 分身，并显示实战答对率与已放慢', /学号 2 · 分身/.test(card1.hud[1]) && /实战 5[23]%/.test(card1.hud[1]) && /已放慢/.test(card1.hud[1]) && /^🙋 我/.test(card1.hud[0]), card1.hud);
+    check('题卡 HUD 只显示我 / 学号 2 · 分身，并显示实战答对率与已放慢', /学号 2 · 分身/.test(card1.hud[1]) && /实战 55%/.test(card1.hud[1]) && /已放慢/.test(card1.hud[1]) && /^🙋 我/.test(card1.hud[0]), card1.hud);
     await shot('pk_new_06_card');
     await evalJS('(function(){window.setTimeout=window.__origST;Math.random=window.__origMR;var b=document.getElementById("pkQuit");if(b)b.click();})()'); await sleep(300);
 
