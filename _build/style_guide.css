@@ -132,3 +132,57 @@
   .home-guide .hg-go{display:none}
   .jy-modehint{font-size:11.5px}
 }
+
+/* ---------- 教材同步 · 默写：原文 / 练习两部分切换 ---------- */
+.dt-box{display:block}
+.dt-title{margin:4px 0 10px;font-size:27px;line-height:1.45}
+.dt-title small{font-size:.55em;letter-spacing:.5px;color:#8a7a60;font-weight:600}
+.dt-switch{display:flex;gap:5px;padding:4px;margin:2px 0 13px;width:100%;max-width:340px;border-radius:999px;background:#f3ead9;border:1.5px solid #e2d3b8;box-shadow:inset 0 1px 3px rgba(120,84,40,.06)}
+.dt-switch button{flex:1 1 0;min-height:42px;padding:0 12px;border:0;border-radius:999px;background:transparent;font-family:inherit;font-size:15px;font-weight:800;color:#7a6a56;cursor:pointer;white-space:nowrap;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.dt-switch button[data-dtview="text"].active{background:linear-gradient(135deg,#c3472f,#e07a3f);color:#fff;box-shadow:0 4px 10px rgba(195,71,47,.3)}
+.dt-switch button[data-dtview="practice"].active{background:linear-gradient(135deg,#2f9e6f,#54b98c);color:#fff;box-shadow:0 4px 10px rgba(47,158,111,.3)}
+.dt-panel{animation:dtFade .22s ease both}
+@keyframes dtFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.dt-paper{position:relative;padding:14px 15px 13px;border-radius:18px;background:#fffaf0;border:1.5px solid #e8d7b8;box-shadow:inset 0 1px 0 #fff,0 5px 16px rgba(120,84,40,.06);overflow:hidden}
+.dt-paper::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0,transparent 35px,rgba(195,71,47,.055) 35px,rgba(195,71,47,.055) 36px);pointer-events:none}
+.dt-paper-head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.dt-flag{font-size:12.5px;font-weight:800;color:#a44a2c;background:#fdeee3;border:1px solid #f2d4c0;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.dt-meta{font-size:12px;color:#9a8a70;font-weight:600}
+.dt-original{position:relative;font-family:var(--kai);font-size:27px;line-height:1.95;letter-spacing:1.5px;color:#2b2218;text-align:center;padding:4px 2px 6px;word-break:break-all}
+.dt-original.dt-prose{font-size:20px;line-height:2;letter-spacing:.5px;text-align:left;word-break:normal}
+.dt-notes{position:relative;margin-top:10px;padding-top:9px;border-top:1px dashed #e2d3b8;display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.65;color:#6b5a42}
+.dt-notes b{font-size:12px;color:#8a6a2a}
+.dt-notes em{font-style:normal;font-weight:800;color:#a44a2c;margin-right:2px}
+.dt-actions{display:flex;gap:10px;margin-top:12px}
+.dt-actions .btn{flex:1 1 0}
+.dt-actions .btn.primary{flex:1.45 1 0}
+.dt-tip{margin:10px 0 0!important;line-height:1.65}
+.dt-panel-practice .q-sub{line-height:1.65}
+@media (max-width:360px){
+  .dt-title{font-size:24px}
+  .dt-original{font-size:24px}
+  .dt-original.dt-prose{font-size:18.5px}
+  .dt-actions{gap:8px}
+}
+
+/* ---------- 老师出题 · 密码门 ---------- */
+.tpin-mask{z-index:1400;background:rgba(40,31,20,.52);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.tpin-modal{width:min(92vw,360px);max-height:92vh;overflow:auto;text-align:center;padding:20px 18px 14px;position:relative}
+.tpin-lock{width:54px;height:54px;margin:0 auto 7px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:27px;background:linear-gradient(135deg,#efeaff,#fff5e3);border:1px solid #e4d7c2;box-shadow:0 6px 14px rgba(93,77,140,.12)}
+.tpin-modal h3{margin:0 0 6px;font-size:19px}
+.tpin-note{margin:0 0 12px;font-size:13px;line-height:1.6;color:var(--muted)}
+.tpin-dots{display:flex;justify-content:center;gap:13px;margin:4px 0 6px}
+.tpin-dots i{width:15px;height:15px;border-radius:50%;border:2px solid #c9a66b;background:#fffdf7;transition:background .12s ease,transform .12s ease,border-color .12s ease}
+.tpin-dots i.on{background:#6b5b95;border-color:#6b5b95;transform:scale(1.12);box-shadow:0 2px 6px rgba(93,77,140,.3)}
+.tpin-err{min-height:21px;font-size:12.5px;font-weight:700;color:#c3472f;margin:2px 0 3px}
+.tpin-err.show{animation:viewIn .16s ease both}
+.tpin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.tpin-pad button{min-height:50px;border-radius:14px;border:1.5px solid #e5d8c2;background:linear-gradient(180deg,#fffdf8,#fbf3e4);font-family:inherit;font-size:21px;font-weight:800;color:#3a3128;cursor:pointer;box-shadow:0 2px 0 rgba(160,130,80,.16);transition:transform .08s ease,background .12s ease}
+.tpin-pad button:active{transform:translateY(1px) scale(.97);background:#f4e9d4}
+.tpin-pad button.tpin-fn{font-size:13px;font-weight:800;color:#8a6a2a;background:linear-gradient(180deg,#fbf5ea,#f4ead8)}
+.tpin-btns{display:flex;gap:10px}
+.tpin-btns .btn{flex:1 1 0}
+.tpin-btns .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.tpin-hint{font-size:11.5px;line-height:1.55;color:#9a8a72;margin:9px 0 0}
+.tpin-shake{animation:tpinShake .32s ease}
+@keyframes tpinShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
