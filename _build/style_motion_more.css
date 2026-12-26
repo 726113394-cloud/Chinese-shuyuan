@@ -21,8 +21,9 @@ html.fx-2 body.side-open .side-head,html.fx-3 body.side-open .side-head{animatio
 html.fx-2 body.side-open .side-seal,html.fx-3 body.side-open .side-seal{animation:mmPopIn .42s cubic-bezier(.2,.9,.3,1.2) backwards}
 html.fx-2 body.side-open .side-nav .side-item,html.fx-3 body.side-open .side-nav .side-item{animation:mmSideItemIn .36s cubic-bezier(.2,.86,.28,1.06) backwards}
 html.fx-2 body.side-open .side-nav .side-item:nth-child(1),html.fx-3 body.side-open .side-nav .side-item:nth-child(1){animation-delay:.04s}
-html.fx-2 body.side-open .side-nav .side-item:nth-child(2),html.fx-3 body.side-open .side-nav .side-item:nth-child(2){animation-delay:.11s}
-html.fx-2 body.side-open .side-foot,html.fx-3 body.side-open .side-foot{animation:mmRiseSm .3s ease .13s backwards}
+html.fx-2 body.side-open .side-nav .side-item:nth-child(2),html.fx-3 body.side-open .side-nav .side-item:nth-child(2){animation-delay:.09s}
+html.fx-2 body.side-open .side-nav .side-item:nth-child(3),html.fx-3 body.side-open .side-nav .side-item:nth-child(3){animation-delay:.14s}
+html.fx-2 body.side-open .side-foot,html.fx-3 body.side-open .side-foot{animation:mmRiseSm .3s ease .17s backwards}
 html.fx-2 .side-ico,html.fx-3 .side-ico{transition:transform .18s ease}
 @media(hover:hover){
   html.fx-2 .side-item:hover .side-ico,html.fx-3 .side-item:hover .side-ico{transform:scale(1.08) rotate(-3deg)}
@@ -38,6 +39,22 @@ html.fx-2 #setMask:not([hidden]) .modal > :nth-child(6),html.fx-3 #setMask:not([
 html.fx-2 #setMask:not([hidden]) .modal > :nth-child(7),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(7){animation-delay:.12s}
 html.fx-2 #setMask:not([hidden]) .modal > :nth-child(8),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(8){animation-delay:.14s}
 html.fx-2 #setMask:not([hidden]) .modal > :nth-child(n+9),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(n+9){animation-delay:.16s}
+
+/* ---------- 2b. 音乐播放列表：标题、当前播放条、十首歌逐项入场 ---------- */
+html.fx-2 #plMask:not([hidden]) .pl-head,html.fx-3 #plMask:not([hidden]) .pl-head{animation:mmRiseSm .28s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 #plMask:not([hidden]) .pl-now,html.fx-3 #plMask:not([hidden]) .pl-now{animation:mmRiseSm .28s ease .04s backwards}
+html.fx-2 #plMask:not([hidden]) .pl-item,html.fx-3 #plMask:not([hidden]) .pl-item{animation:mmRiseSm .26s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(1),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(1){animation-delay:.05s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(2),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(2){animation-delay:.065s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(3),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(3){animation-delay:.08s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(4),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(4){animation-delay:.095s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(5),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(5){animation-delay:.11s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(6),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(6){animation-delay:.125s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(7),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(7){animation-delay:.14s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(8),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(8){animation-delay:.155s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(9),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(9){animation-delay:.17s}
+html.fx-2 #plMask:not([hidden]) .pl-item:nth-child(10),html.fx-3 #plMask:not([hidden]) .pl-item:nth-child(10){animation-delay:.185s}
+html.fx-2 #plMask:not([hidden]) .pl-note,html.fx-3 #plMask:not([hidden]) .pl-note{animation:mmRiseSm .26s ease .12s backwards}
 
 /* ---------- 3. 老师密码门：锁头弹入、数字键逐键落下 ---------- */
 html.fx-2 #tPinMask:not([hidden]) .tpin-lock,html.fx-3 #tPinMask:not([hidden]) .tpin-lock{animation:mmPopIn .34s cubic-bezier(.2,.9,.3,1.2) backwards}
