@@ -16,6 +16,10 @@
   try { G.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
   function $(id) { return document.getElementById(id); }
   function markSeen() { G.seen = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  /* 老师布置的作业链接（#hw=作业码 或 ?hw=作业码）：学生点开就要直接答题，不能被引导动画拦住 */
+  function isHomeworkLink() {
+    try { return /(?:^|[#?&])hw=/.test((location.hash || '') + '&' + (location.search || '')); } catch (e) { return false; }
+  }
   function tags(list, small) {
     return '<div class="guide-tags' + (small ? ' small' : '') + '">' + list.map(function (t, i) { return '<span style="--i:' + i + '">' + t + '</span>'; }).join('') + '</div>';
   }
@@ -296,6 +300,13 @@
     if (G.open) close(true);
     else { try { document.documentElement.classList.remove('guide-open'); } catch (e) {} }
   }
+  /* 作业链接跳到时用：收起引导但不把页面送回首页、也不记成「已看过」，下次普通打开仍会正常引导 */
+  function dismissForLink() {
+    G.aborted = true;
+    if (G.autoTimer) { try { clearTimeout(G.autoTimer); } catch (e) {} G.autoTimer = 0; }
+    if (G.open) close(false);
+    else { try { document.documentElement.classList.remove('guide-open'); } catch (e) {} }
+  }
   function finish(restoreHome) { markSeen(); close(restoreHome !== false); }
   function next() {
     if (!G.open) return;
@@ -320,7 +331,7 @@
   }
 
   function autoCheck() {
-    if (G.seen || G.aborted || G.open) return;
+    if (G.seen || G.aborted || G.open || isHomeworkLink()) return;
     ensureDom();
     var boot = $('bootScreen');
     var bootShowing = !!(boot && document.body.contains(boot) && !document.documentElement.classList.contains('boot-skip'));
@@ -330,16 +341,17 @@
   }
 
   window.ywGuide = {
-    start: start, skip: skip, next: next, prev: prev, action: action, goTo: goTo,
+    start: start, skip: skip, next: next, prev: prev, action: action, goTo: goTo, dismissForLink: dismissForLink,
     close: function () { finish(true); },
     isOpen: function () { return G.open; },
-    getState: function () { return { open: G.open, step: G.step, id: STEPS[G.step] ? STEPS[G.step].id : '', total: STEPS.length, seen: G.seen, target: G.targetSel }; },
+    isHomeworkLink: isHomeworkLink,
+    getState: function () { return { open: G.open, step: G.step, id: STEPS[G.step] ? STEPS[G.step].id : '', total: STEPS.length, seen: G.seen, target: G.targetSel, homeworkLink: isHomeworkLink() }; },
     _steps: STEPS
   };
 
   function init() {
     ensureDom();
-    if (!G.seen) G.autoTimer = setTimeout(autoCheck, 750);
+    if (!G.seen && !isHomeworkLink()) G.autoTimer = setTimeout(autoCheck, 750);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
