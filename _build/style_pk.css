@@ -108,6 +108,8 @@
 .pkb-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
 .pkb-log{flex:1 1 180px;min-width:0;font-size:.78rem;color:#5a6782;line-height:1.5;min-height:1.2em}
 .pkb-writehint{font-size:.8rem;color:#6b7892;font-weight:600;line-height:1.6;margin:8px 0 0}
+.pkb-hint{margin:4px 0 10px;padding:8px 11px;border-radius:12px;background:#f5f3ff;border:1px solid #ddd3fb;color:#4a3b8a;font-size:.86rem;font-weight:600;line-height:1.68;text-align:left;word-break:break-word}
+.pkb-hint b{color:#5b21b6;font-weight:800}
 .pkb-qcard #pkGrid{display:flex;justify-content:center;margin-top:6px}
 
 /* ---------- 战后评级 ---------- */
