@@ -148,6 +148,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     await sleep(220);
     await shot('gm_05_poem_lens_mid');
     const rec4 = await readRec(1250);
+    await sleep(320);
     const moving4 = rec4.filter(function (s) { return s.cmoving && s.show; });
     const maxW4 = Math.max.apply(null, rec4.map(function (s) { return s.w; }));
     const pmAfter = await evalJS('(function(){var box=document.getElementById("pmTabs");var lens=box.querySelector(".lg-pill-lens");var act=box.querySelector(".tab.active");var st=ywGlassMotion.getState();var p=null;for(var i=0;i<st.pills.length;i++)if(st.pills[i].key==="pmTabs")p=st.pills[i];var ar=act.getBoundingClientRect();return {active:act.dataset.tab,actW:ar.width,color:getComputedStyle(act).color,bg:getComputedStyle(act).backgroundImage,moving:box.classList.contains("lg-pill-moving"),show:lens.classList.contains("show"),raf:st.raf,anim:st.moving,runs:st.runs,paneActive:document.getElementById("pm-fill").classList.contains("active"),pill:p};})()');
