@@ -1,0 +1,193 @@
+/* ============================================================
+   ✨ 扩展动效覆盖（只在「标准 fx-2」「丰富 fx-3」生效）
+   把原来只覆盖首页卡片/标签的动效，扩展到全站：
+   侧边栏与设置弹层错峰入场、积累与运用首页与答题卡逐项弹入、
+   教材同步选项/写字格/诗词卡片/拼音卡、默写原文逐行浮现、
+   密码键盘逐键弹入；同时放大按钮类控件的涟漪与按压回弹覆盖。
+   动效关闭（fx-0）由 style_fx.css 统一禁用；简约（fx-1）保持轻淡入不变。
+   ============================================================ */
+@keyframes mmRiseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes mmRiseSm{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes mmPopIn{0%{opacity:0;transform:scale(.86) translateY(5px)}68%{opacity:1;transform:scale(1.035) translateY(0)}100%{opacity:1;transform:none}}
+@keyframes mmTileIn{0%{opacity:0;transform:scale(.82) rotate(-2deg)}100%{opacity:1;transform:none}}
+@keyframes mmSideItemIn{from{opacity:0;transform:translateX(-16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes mmOptIn{0%{opacity:0;transform:scale(.92) translateY(4px)}70%{opacity:1;transform:scale(1.02) translateY(0)}100%{opacity:1;transform:none}}
+@keyframes mmPaperIn{from{opacity:0;transform:translateY(8px) scale(.992)}to{opacity:1;transform:none}}
+@keyframes mmJYGood{0%{transform:scale(1)}45%{transform:scale(1.025)}100%{transform:scale(1)}}
+@keyframes mmJYBad{0%,100%{transform:translateX(0)}22%{transform:translateX(-6px)}45%{transform:translateX(6px)}68%{transform:translateX(-4px)}84%{transform:translateX(2px)}}
+
+/* ---------- 1. 侧边栏：抽屉滑入时头部、印章、菜单项依次到位 ---------- */
+html.fx-2 body.side-open .side-head,html.fx-3 body.side-open .side-head{animation:mmRiseSm .3s ease backwards}
+html.fx-2 body.side-open .side-seal,html.fx-3 body.side-open .side-seal{animation:mmPopIn .42s cubic-bezier(.2,.9,.3,1.2) backwards}
+html.fx-2 body.side-open .side-nav .side-item,html.fx-3 body.side-open .side-nav .side-item{animation:mmSideItemIn .36s cubic-bezier(.2,.86,.28,1.06) backwards}
+html.fx-2 body.side-open .side-nav .side-item:nth-child(1),html.fx-3 body.side-open .side-nav .side-item:nth-child(1){animation-delay:.04s}
+html.fx-2 body.side-open .side-nav .side-item:nth-child(2),html.fx-3 body.side-open .side-nav .side-item:nth-child(2){animation-delay:.11s}
+html.fx-2 body.side-open .side-foot,html.fx-3 body.side-open .side-foot{animation:mmRiseSm .3s ease .13s backwards}
+html.fx-2 .side-ico,html.fx-3 .side-ico{transition:transform .18s ease}
+@media(hover:hover){
+  html.fx-2 .side-item:hover .side-ico,html.fx-3 .side-item:hover .side-ico{transform:scale(1.08) rotate(-3deg)}
+}
+
+/* ---------- 2. 设置弹窗：每一行轻快错峰出现（容器不位移，弹窗位置保持稳定） ---------- */
+html.fx-2 #setMask:not([hidden]) .modal > *,html.fx-3 #setMask:not([hidden]) .modal > *{animation:mmRiseSm .28s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(2),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(2){animation-delay:.02s}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(3),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(3){animation-delay:.04s}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(4),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(4){animation-delay:.06s}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(5),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(5){animation-delay:.08s}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(6),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(6){animation-delay:.10s}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(7),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(7){animation-delay:.12s}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(8),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(8){animation-delay:.14s}
+html.fx-2 #setMask:not([hidden]) .modal > :nth-child(n+9),html.fx-3 #setMask:not([hidden]) .modal > :nth-child(n+9){animation-delay:.16s}
+
+/* ---------- 3. 老师密码门：锁头弹入、数字键逐键落下 ---------- */
+html.fx-2 #tPinMask:not([hidden]) .tpin-lock,html.fx-3 #tPinMask:not([hidden]) .tpin-lock{animation:mmPopIn .34s cubic-bezier(.2,.9,.3,1.2) backwards}
+html.fx-2 #tPinMask:not([hidden]) .tpin-modal > h3,html.fx-3 #tPinMask:not([hidden]) .tpin-modal > h3{animation:mmRiseSm .26s ease .04s backwards}
+html.fx-2 #tPinMask:not([hidden]) .tpin-note,html.fx-3 #tPinMask:not([hidden]) .tpin-note{animation:mmRiseSm .26s ease .06s backwards}
+html.fx-2 #tPinMask:not([hidden]) .tpin-dots,html.fx-3 #tPinMask:not([hidden]) .tpin-dots{animation:mmRiseSm .26s ease .08s backwards}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button,html.fx-3 #tPinMask:not([hidden]) .tpin-pad button{animation:mmOptIn .26s cubic-bezier(.2,.9,.3,1.15) backwards}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(1),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(1){animation-delay:.04s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(2),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(2){animation-delay:.05s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(3),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(3){animation-delay:.06s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(4),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(4){animation-delay:.07s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(5),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(5){animation-delay:.08s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(6),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(6){animation-delay:.09s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(7),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(7){animation-delay:.10s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(8),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(8){animation-delay:.11s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(9),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(9){animation-delay:.12s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(10),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(10){animation-delay:.13s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(11),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(11){animation-delay:.14s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-pad button:nth-child(12),html.fx-3 #tPinMask:not([hidden]) .tpin-pad button:nth-child(12){animation-delay:.15s}
+html.fx-2 #tPinMask:not([hidden]) .tpin-btns,html.fx-3 #tPinMask:not([hidden]) .tpin-btns{animation:mmRiseSm .26s ease .16s backwards}
+html.fx-2 #tPinMask:not([hidden]) .tpin-hint,html.fx-3 #tPinMask:not([hidden]) .tpin-hint{animation:mmRiseSm .26s ease .18s backwards}
+
+/* ---------- 4. 积累与运用首页：标题、卡片、十个自练入口、八个单元按钮逐项入场 ---------- */
+html.fx-2 #view-jy.active .jy-hero h2,html.fx-3 #view-jy.active .jy-hero h2{animation:mmRiseIn .42s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 #view-jy.active .jy-hero p,html.fx-3 #view-jy.active .jy-hero p{animation:mmRiseSm .36s ease .05s backwards}
+html.fx-2 #view-jy.active .jy-pill,html.fx-3 #view-jy.active .jy-pill{animation:mmPopIn .32s cubic-bezier(.2,.9,.3,1.15) backwards}
+html.fx-2 #view-jy.active .jy-pill:nth-child(1),html.fx-3 #view-jy.active .jy-pill:nth-child(1){animation-delay:.07s}
+html.fx-2 #view-jy.active .jy-pill:nth-child(2),html.fx-3 #view-jy.active .jy-pill:nth-child(2){animation-delay:.10s}
+html.fx-2 #view-jy.active .jy-pill:nth-child(3),html.fx-3 #view-jy.active .jy-pill:nth-child(3){animation-delay:.13s}
+html.fx-2 #view-jy.active .jy-pill:nth-child(4),html.fx-3 #view-jy.active .jy-pill:nth-child(4){animation-delay:.16s}
+html.fx-2 #jyBody .jy-card-head,html.fx-3 #jyBody .jy-card-head{animation:mmRiseSm .34s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 #jyBody .jy-card-foot,html.fx-3 #jyBody .jy-card-foot{animation:mmRiseSm .32s ease .06s backwards}
+html.fx-2 #jyBody .jy-quick,html.fx-3 #jyBody .jy-quick{animation:mmPopIn .34s cubic-bezier(.2,.9,.3,1.15) backwards}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(1),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(1){animation-delay:.02s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(2),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(2){animation-delay:.04s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(3),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(3){animation-delay:.06s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(4),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(4){animation-delay:.08s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(5),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(5){animation-delay:.10s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(6),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(6){animation-delay:.12s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(7),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(7){animation-delay:.14s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(8),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(8){animation-delay:.16s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(9),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(9){animation-delay:.18s}
+html.fx-2 #jyBody .jy-quick-grid .jy-quick:nth-child(10),html.fx-3 #jyBody .jy-quick-grid .jy-quick:nth-child(10){animation-delay:.20s}
+html.fx-2 #jyBody .jy-wordchip,html.fx-3 #jyBody .jy-wordchip{animation:mmPopIn .32s cubic-bezier(.2,.9,.3,1.15) backwards}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(1),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(1){animation-delay:.02s}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(2),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(2){animation-delay:.04s}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(3),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(3){animation-delay:.06s}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(4),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(4){animation-delay:.08s}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(5),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(5){animation-delay:.10s}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(6),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(6){animation-delay:.12s}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(7),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(7){animation-delay:.14s}
+html.fx-2 #jyBody .jy-wordunits .jy-wordchip:nth-child(8),html.fx-3 #jyBody .jy-wordunits .jy-wordchip:nth-child(8){animation-delay:.16s}
+@media(hover:hover){
+  html.fx-2 .jy-wordchip:hover,html.fx-3 .jy-wordchip:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(160,110,40,.14)}
+}
+
+/* ---------- 5. 积累与运用答题页：题卡、作答方式、米字格、选项依次出现 ---------- */
+html.fx-2 #jyQuestions > .jy-q,html.fx-3 #jyQuestions > .jy-q{animation:mmRiseIn .36s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 #jyQuestions > .jy-q:nth-child(1),html.fx-3 #jyQuestions > .jy-q:nth-child(1){animation-delay:.01s}
+html.fx-2 #jyQuestions > .jy-q:nth-child(2),html.fx-3 #jyQuestions > .jy-q:nth-child(2){animation-delay:.035s}
+html.fx-2 #jyQuestions > .jy-q:nth-child(3),html.fx-3 #jyQuestions > .jy-q:nth-child(3){animation-delay:.06s}
+html.fx-2 #jyQuestions > .jy-q:nth-child(4),html.fx-3 #jyQuestions > .jy-q:nth-child(4){animation-delay:.085s}
+html.fx-2 #jyQuestions > .jy-q:nth-child(5),html.fx-3 #jyQuestions > .jy-q:nth-child(5){animation-delay:.11s}
+html.fx-2 #jyQuestions > .jy-q:nth-child(n+6),html.fx-3 #jyQuestions > .jy-q:nth-child(n+6){animation-delay:.12s}
+html.fx-2 #jyBody .jy-modebar,html.fx-3 #jyBody .jy-modebar{animation:mmRiseSm .32s ease backwards}
+html.fx-2 #jyQuestions .jy-gridpad,html.fx-3 #jyQuestions .jy-gridpad{animation:mmRiseSm .34s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 #jyQuestions .jy-opt:not(.sel):not(.correct):not(.wrong),html.fx-3 #jyQuestions .jy-opt:not(.sel):not(.correct):not(.wrong){animation-name:mmOptIn;animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.9,.3,1.12);animation-fill-mode:backwards}
+html.fx-2 #jyQuestions .jy-opts .jy-opt:nth-child(1),html.fx-3 #jyQuestions .jy-opts .jy-opt:nth-child(1){animation-delay:.03s}
+html.fx-2 #jyQuestions .jy-opts .jy-opt:nth-child(2),html.fx-3 #jyQuestions .jy-opts .jy-opt:nth-child(2){animation-delay:.055s}
+html.fx-2 #jyQuestions .jy-opts .jy-opt:nth-child(3),html.fx-3 #jyQuestions .jy-opts .jy-opt:nth-child(3){animation-delay:.08s}
+html.fx-2 #jyQuestions .jy-opts .jy-opt:nth-child(4),html.fx-3 #jyQuestions .jy-opts .jy-opt:nth-child(4){animation-delay:.105s}
+html.fx-2 #jyQuestions .jy-opt.sel,html.fx-3 #jyQuestions .jy-opt.sel{animation:mmJYGood .26s ease}
+html.fx-2 #jyQuestions .jy-opt.correct,html.fx-3 #jyQuestions .jy-opt.correct{animation:mmJYGood .34s ease}
+html.fx-2 #jyQuestions .jy-opt.wrong,html.fx-3 #jyQuestions .jy-opt.wrong{animation:mmJYBad .4s ease}
+
+/* ---------- 6. 教材同步 / 写字台 / 拼音 / 诗词：选项、字格、诗句切换都有入场动作 ---------- */
+html.fx-2 .opts .opt:not(.correct):not(.wrong):not(.muted),html.fx-3 .opts .opt:not(.correct):not(.wrong):not(.muted){animation-name:mmOptIn;animation-duration:.3s;animation-timing-function:cubic-bezier(.2,.9,.3,1.12);animation-fill-mode:backwards}
+html.fx-2 .opts .opt:nth-child(1),html.fx-3 .opts .opt:nth-child(1){animation-delay:.02s}
+html.fx-2 .opts .opt:nth-child(2),html.fx-3 .opts .opt:nth-child(2){animation-delay:.04s}
+html.fx-2 .opts .opt:nth-child(3),html.fx-3 .opts .opt:nth-child(3){animation-delay:.06s}
+html.fx-2 .opts .opt:nth-child(4),html.fx-3 .opts .opt:nth-child(4){animation-delay:.08s}
+html.fx-2 .opts .opt:nth-child(5),html.fx-3 .opts .opt:nth-child(5){animation-delay:.10s}
+html.fx-2 .opts .opt:nth-child(6),html.fx-3 .opts .opt:nth-child(6){animation-delay:.12s}
+html.fx-2 .opts .opt:nth-child(7),html.fx-3 .opts .opt:nth-child(7){animation-delay:.14s}
+html.fx-2 .opts .opt:nth-child(8),html.fx-3 .opts .opt:nth-child(8){animation-delay:.16s}
+html.fx-2 .opts .opt:nth-child(n+9),html.fx-3 .opts .opt:nth-child(n+9){animation-delay:.18s}
+html.fx-2 .chips .chip,html.fx-3 .chips .chip{animation:mmPopIn .3s cubic-bezier(.2,.9,.3,1.15) backwards}
+html.fx-2 .chips .chip:nth-child(1),html.fx-3 .chips .chip:nth-child(1){animation-delay:.02s}
+html.fx-2 .chips .chip:nth-child(2),html.fx-3 .chips .chip:nth-child(2){animation-delay:.04s}
+html.fx-2 .chips .chip:nth-child(3),html.fx-3 .chips .chip:nth-child(3){animation-delay:.06s}
+html.fx-2 .chips .chip:nth-child(4),html.fx-3 .chips .chip:nth-child(4){animation-delay:.08s}
+html.fx-2 .chips .chip:nth-child(5),html.fx-3 .chips .chip:nth-child(5){animation-delay:.10s}
+html.fx-2 .chips .chip:nth-child(n+6),html.fx-3 .chips .chip:nth-child(n+6){animation-delay:.12s}
+html.fx-2 .char-cell,html.fx-3 .char-cell{animation:mmTileIn .36s cubic-bezier(.2,.9,.3,1.15) backwards}
+html.fx-2 .char-cell:nth-child(1),html.fx-3 .char-cell:nth-child(1){animation-delay:.02s}
+html.fx-2 .char-cell:nth-child(2),html.fx-3 .char-cell:nth-child(2){animation-delay:.04s}
+html.fx-2 .char-cell:nth-child(3),html.fx-3 .char-cell:nth-child(3){animation-delay:.06s}
+html.fx-2 .char-cell:nth-child(4),html.fx-3 .char-cell:nth-child(4){animation-delay:.08s}
+html.fx-2 .char-cell:nth-child(5),html.fx-3 .char-cell:nth-child(5){animation-delay:.10s}
+html.fx-2 .char-cell:nth-child(6),html.fx-3 .char-cell:nth-child(6){animation-delay:.12s}
+html.fx-2 .char-cell:nth-child(7),html.fx-3 .char-cell:nth-child(7){animation-delay:.14s}
+html.fx-2 .char-cell:nth-child(8),html.fx-3 .char-cell:nth-child(8){animation-delay:.16s}
+html.fx-2 .char-cell:nth-child(n+9),html.fx-3 .char-cell:nth-child(n+9){animation-delay:.18s}
+html.fx-2 .poem-card,html.fx-3 .poem-card{animation:mmPopIn .38s cubic-bezier(.2,.9,.3,1.15) backwards}
+html.fx-2 .poem-grid .poem-card:nth-child(1),html.fx-3 .poem-grid .poem-card:nth-child(1){animation-delay:.02s}
+html.fx-2 .poem-grid .poem-card:nth-child(2),html.fx-3 .poem-grid .poem-card:nth-child(2){animation-delay:.05s}
+html.fx-2 .poem-grid .poem-card:nth-child(3),html.fx-3 .poem-grid .poem-card:nth-child(3){animation-delay:.08s}
+html.fx-2 .poem-grid .poem-card:nth-child(4),html.fx-3 .poem-grid .poem-card:nth-child(4){animation-delay:.11s}
+html.fx-2 .poem-grid .poem-card:nth-child(5),html.fx-3 .poem-grid .poem-card:nth-child(5){animation-delay:.14s}
+html.fx-2 .poem-grid .poem-card:nth-child(6),html.fx-3 .poem-grid .poem-card:nth-child(6){animation-delay:.17s}
+html.fx-2 .poem-grid .poem-card:nth-child(n+7),html.fx-3 .poem-grid .poem-card:nth-child(n+7){animation-delay:.20s}
+html.fx-2 .py-card .py-big,html.fx-3 .py-card .py-big{animation:mmPopIn .42s cubic-bezier(.2,.9,.3,1.12) backwards}
+html.fx-2 .py-card .py-mean,html.fx-3 .py-card .py-mean{animation:mmPopIn .32s cubic-bezier(.2,.9,.3,1.15) .07s backwards}
+html.fx-2 .py-card .py-ex,html.fx-3 .py-card .py-ex{animation:mmRiseSm .32s ease .05s backwards}
+html.fx-2 .poem-detail .poem-line,html.fx-3 .poem-detail .poem-line{animation:mmRiseSm .34s ease backwards}
+html.fx-2 .poem-detail .poem-line:nth-child(1),html.fx-3 .poem-detail .poem-line:nth-child(1){animation-delay:.03s}
+html.fx-2 .poem-detail .poem-line:nth-child(2),html.fx-3 .poem-detail .poem-line:nth-child(2){animation-delay:.06s}
+html.fx-2 .poem-detail .poem-line:nth-child(3),html.fx-3 .poem-detail .poem-line:nth-child(3){animation-delay:.09s}
+html.fx-2 .poem-detail .poem-line:nth-child(4),html.fx-3 .poem-detail .poem-line:nth-child(4){animation-delay:.12s}
+html.fx-2 .poem-detail .poem-line:nth-child(n+5),html.fx-3 .poem-detail .poem-line:nth-child(n+5){animation-delay:.15s}
+html.fx-2 .train-car,html.fx-3 .train-car{animation-duration:.5s}
+
+/* ---------- 7. 默写原文：纸张轻轻浮现，诗句逐行显现 ---------- */
+html.fx-2 .dt-paper,html.fx-3 .dt-paper{animation:mmPaperIn .38s cubic-bezier(.2,.8,.25,1) backwards}
+html.fx-2 .dt-original div,html.fx-3 .dt-original div{animation:mmRiseSm .34s ease backwards}
+html.fx-2 .dt-original div:nth-child(1),html.fx-3 .dt-original div:nth-child(1){animation-delay:.05s}
+html.fx-2 .dt-original div:nth-child(2),html.fx-3 .dt-original div:nth-child(2){animation-delay:.09s}
+html.fx-2 .dt-original div:nth-child(3),html.fx-3 .dt-original div:nth-child(3){animation-delay:.13s}
+html.fx-2 .dt-original div:nth-child(4),html.fx-3 .dt-original div:nth-child(4){animation-delay:.17s}
+html.fx-2 .dt-original div:nth-child(n+5),html.fx-3 .dt-original div:nth-child(n+5){animation-delay:.21s}
+html.fx-2 .dt-notes,html.fx-3 .dt-notes{animation:mmRiseSm .34s ease .2s backwards}
+html.fx-2 .dt-actions,html.fx-3 .dt-actions{animation:mmRiseSm .32s ease .24s backwards}
+
+/* ---------- 8. 控件统一按压回弹 + 扩展涟漪宿主（配合 app_fx.js） ---------- */
+html.fx-2 .btn:not(:disabled):active,html.fx-3 .btn:not(:disabled):active{transform:scale(.965)}
+html.fx-2 .chip:active,html.fx-3 .chip:active{transform:scale(.94)}
+html.fx-2 .dt-switch button:active,html.fx-3 .dt-switch button:active{transform:scale(.96)}
+html.fx-2 .back-btn:active,html.fx-3 .back-btn:active{transform:scale(.95)}
+html.fx-2 .fx-ripple-host,html.fx-3 .fx-ripple-host{position:relative!important;overflow:hidden!important}
+html.fx-2 .fx-ripple-host>.fx-ripple,html.fx-3 .fx-ripple-host>.fx-ripple{z-index:3}
+@media(hover:hover){
+  html.fx-2 .poem-card:hover,html.fx-3 .poem-card:hover{box-shadow:0 10px 22px rgba(107,91,149,.16)}
+  html.fx-2 .char-cell:hover,html.fx-3 .char-cell:hover{box-shadow:0 10px 20px rgba(61,122,92,.15)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html.fx-reduced body.music-on .home-fab::before{animation:none!important;opacity:.9;transform:scale(1.16)}
+  html.fx-reduced body.music-on .home-fab::after{display:none!important}
+  html.fx-reduced body.music-on .home-fab .fab-ico{animation:none!important}
+  html.fx-reduced body.side-open.music-on #sideSettings::before{animation:none!important}
+  html.fx-reduced body.side-open.music-on #sideSettings .side-ico::before{animation:none!important;opacity:.8;transform:scale(1.16)}
+  html.fx-reduced body.side-open.music-on #sideSettings .side-ico::after{display:none!important}
+}
