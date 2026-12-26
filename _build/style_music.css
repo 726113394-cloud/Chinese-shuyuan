@@ -1,0 +1,106 @@
+/* ============================================================
+   🎵 背景音乐播放器 + 播放时的声波提示
+   - 播放器控件放在「站台设置」弹窗顶部，配色沿用暖纸 / 朱砂橙
+   - body.music-on 时：左上角浮标两圈暖橙声波；侧边栏「站台设置」整行呼吸描边 + 齿轮声波
+   - 动效关闭（html.fx-0）时改成静止的一圈光环，仍能看出正在放音乐
+   ============================================================ */
+
+/* ---------- 设置里的播放器 ---------- */
+.set-row.set-music-row{align-items:center;border-top:0;padding-top:2px}
+.music-toggle{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border-radius:999px;border:1.5px solid #e8c9a8;background:linear-gradient(135deg,#fff5e3,#ffe8cf);color:#a44a2c;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .12s ease,background .16s ease,box-shadow .16s ease,border-color .16s ease}
+.music-toggle .mt-ico{font-size:16px;display:inline-block;line-height:1}
+.music-toggle:hover{box-shadow:0 4px 12px rgba(195,71,47,.14)}
+.music-toggle:active{transform:scale(.95)}
+.music-toggle.off{background:#f6efe3;border-color:#e0d3bd;color:#8a7a66;box-shadow:none}
+.music-toggle.ducked{background:linear-gradient(135deg,#fff5e3,#ffe8cf);border-color:#e8c9a8;color:#a44a2c;opacity:1;box-shadow:none}
+.music-toggle.ducked:hover{box-shadow:0 4px 12px rgba(195,71,47,.12)}
+#musicBtn:not(.off) .mt-ico{animation:musNoteBob 1.4s ease-in-out infinite}
+@keyframes musNoteBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-2px) rotate(5deg)}}
+.mbar{display:flex;align-items:center;gap:6px;padding:0 0 7px;margin-top:-2px}
+.mbar .mnav{width:42px;height:42px;flex:0 0 auto;border-radius:12px;cursor:pointer;font-family:inherit;font-size:16px;line-height:1;background:#fff7ea;border:1.5px solid #ead7bc;color:#8a4a2a;display:inline-flex;align-items:center;justify-content:center;transition:background .18s ease,transform .14s ease,box-shadow .18s ease}
+.mbar .mnav:hover{background:#ffeeda;box-shadow:0 3px 8px rgba(195,71,47,.12)}
+.mbar .mnav:active{transform:scale(.92)}
+.mbar .mname{flex:1 1 84px;min-width:0;font-size:12.5px;font-weight:800;color:#7a4a2a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.mbar input[type=range]{flex:0 1 96px;min-width:56px;height:30px;accent-color:#d96a3a;cursor:pointer;background:transparent}
+.mbar .vlab{flex:0 0 auto;font-size:11px;font-weight:800;color:#9a6a48;min-width:32px;text-align:right}
+.music-note{margin:0 0 4px;padding:0 2px 8px;border-bottom:1px solid #f0e7d8;font-size:11.5px;line-height:1.6;color:#9a8a72}
+@media (max-width:480px){.mbar{gap:5px}.mbar .mname{flex:1 1 96px;font-size:12px}.mbar input[type=range]{flex:0 1 74px;min-width:52px}}
+@media (max-width:340px){.mbar .mname{font-size:11px}.mbar input[type=range]{flex-basis:58px;min-width:46px}}
+
+/* ---------- 播放音乐时的声波 ---------- */
+@keyframes musWavePigYw{
+  0%{transform:scale(.94);opacity:.92}
+  55%{opacity:.46}
+  100%{transform:scale(1.82);opacity:0}
+}
+@keyframes musWaveGearYw{
+  0%{transform:scale(.72);opacity:.95}
+  70%{opacity:.4}
+  100%{transform:scale(2.25);opacity:0}
+}
+@keyframes musWaveItemYw{
+  0%{box-shadow:inset 0 0 0 1.5px rgba(224,122,63,.42),0 0 0 0 rgba(224,122,63,.42)}
+  70%{box-shadow:inset 0 0 0 1.5px rgba(224,122,63,.24),0 0 0 7px rgba(224,122,63,.10)}
+  100%{box-shadow:inset 0 0 0 1.5px rgba(224,122,63,.2),0 0 0 13px rgba(224,122,63,0)}
+}
+@keyframes musPigBounceYw{
+  0%,100%{transform:scale(1) rotate(-3deg)}
+  50%{transform:scale(1.07) rotate(3deg)}
+}
+@keyframes musArrowNudgeYw{
+  0%,100%{transform:translateX(0)}
+  50%{transform:translateX(3px)}
+}
+
+.home-fab .fab-ico{position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}
+body.music-on .home-fab .fab-ico{animation:musPigBounceYw 1.9s ease-in-out infinite}
+body.music-on .home-fab::before,
+body.music-on .home-fab::after{
+  content:"";position:absolute;inset:-1px;border-radius:50%;pointer-events:none;z-index:1;
+  border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 0 10px rgba(255,255,255,.9),0 0 16px rgba(255,150,80,.78),0 0 24px rgba(255,196,110,.42);
+  opacity:0;
+  animation:musWavePigYw 1.9s cubic-bezier(.22,.61,.36,1) infinite;
+  will-change:transform,opacity;
+}
+body.music-on .home-fab::after{animation-delay:.95s}
+
+body.music-on #sideSettings{
+  position:relative;color:#8f3d1f;
+  background:linear-gradient(135deg,#fff5e3,#ffe9d2 55%,#fff0e0);
+  border-color:rgba(224,122,63,.4);
+}
+body.music-on #sideSettings .side-ico{position:relative;z-index:1;background:#fff7ea;box-shadow:inset 0 0 0 1.5px rgba(224,122,63,.28)}
+body.music-on #sideSettings .side-txt,body.music-on #sideSettings .side-arrow{position:relative;z-index:1}
+body.music-on #sideSettings .side-txt small{color:#9a5a32}
+body.music-on #sideSettings .side-arrow{color:#c3721f}
+body.music-on #sideSettings::before{
+  content:"";position:absolute;inset:-1px;border-radius:19px;pointer-events:none;
+  box-shadow:inset 0 0 0 1.5px rgba(224,122,63,.36),0 0 0 0 rgba(224,122,63,.42);
+  opacity:.9;
+}
+body.side-open.music-on #sideSettings::before{animation:musWaveItemYw 1.9s ease-out infinite}
+body.side-open.music-on #sideSettings .side-ico::before,
+body.side-open.music-on #sideSettings .side-ico::after{
+  content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;
+  border:2px solid rgba(224,122,63,.8);box-shadow:0 0 8px rgba(224,122,63,.34);
+  pointer-events:none;opacity:0;z-index:-1;
+  animation:musWaveGearYw 1.9s ease-out infinite;
+  will-change:transform,opacity;
+}
+body.side-open.music-on #sideSettings .side-ico::after{animation-delay:.95s}
+body.side-open.music-on #sideSettings .side-arrow{animation:musArrowNudgeYw 1.9s ease-in-out infinite}
+
+/* 动效关闭：改成静止的一圈光环，不播放动画但照样看得出正在放音乐 */
+html.fx-0 body.music-on .home-fab .fab-ico{animation:none!important}
+html.fx-0 body.music-on .home-fab::before{
+  animation:none!important;opacity:.9;transform:scale(1.16);
+  border-color:rgba(255,255,255,.95);box-shadow:0 0 10px rgba(255,255,255,.8),0 0 16px rgba(255,150,80,.62);
+}
+html.fx-0 body.music-on .home-fab::after{display:none}
+html.fx-0 body.side-open.music-on #sideSettings::before{animation:none!important;box-shadow:inset 0 0 0 1.5px rgba(224,122,63,.4),0 0 0 2px rgba(224,122,63,.24)}
+html.fx-0 body.side-open.music-on #sideSettings .side-ico::before{
+  animation:none!important;opacity:.82;transform:scale(1.16);border-color:rgba(224,122,63,.55);box-shadow:none;
+}
+html.fx-0 body.side-open.music-on #sideSettings .side-ico::after{display:none}
+html.fx-0 body.side-open.music-on #sideSettings .side-arrow{animation:none!important}
