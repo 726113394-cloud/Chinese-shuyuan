@@ -85,15 +85,13 @@
     $('cReadNext').onclick = function () { st.q = pick(pool); cRead(); };
   }
 
-  function cHint(q) {
-    var D0 = D(), ch = q.c, w = (D0.words || []).find(function (x) { return x.w.indexOf(ch) >= 0; });
-    if (w) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>词语提示</b>：' + esc(w.w.split('').map(function (c) { return c === ch ? '（　）' : c; }).join('')) + '　读作 ' + esc(w.p) + '</div>';
-    var rj = (D0.riji || []).reduce(function (a, g) { return a.concat(g.items || []); }, []).find(function (x) { return x.t.indexOf(ch) >= 0; });
-    if (rj) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>句子提示</b>：「' + esc(rj.t.replace(ch, '（　）')) + '」</div>';
-    var line = (D0.poems || []).reduce(function (a, p) { return a.concat((p.lines || []).map(function (l) { return { l: l, t: p.title }; })); }, []).find(function (x) { return x.l.indexOf(ch) >= 0; });
-    if (line) return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>诗句提示</b>：《' + esc(line.t) + '》里「' + esc(line.l.replace(ch, '（　）')) + '」</div>';
-    return '<div class="set-note" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>提示</b>：这个字是「' + esc(ch) + '」——先照样子按笔顺写一遍，记住它。</div>';
+  /* 书写提示：只给意思 / 留空的词语或句子线索，不显示要写的字或词（详见 app_hints.js） */
+  function hintBox(h) {
+    if (!h || !h.text) return '';
+    return '<div class="set-note yw-hint" style="text-align:left;background:#f5f3ff;border-radius:10px;padding:8px 10px"><b>' + esc(h.label) + '</b>：' + esc(h.text) + '</div>';
   }
+  function cHint(q) { return hintBox(window.YwHints ? YwHints.forChar(q.c) : null); }
+  function cWordHint(w) { return hintBox(window.YwHints ? YwHints.forWord(w) : null); }
 
   /* ---------- 写字：米字格手写 ---------- */
   function cWrite() {
@@ -138,7 +136,7 @@
       $('cSNext').onclick = function () { st.q = null; cSpell(); };
       return;
     }
-    shell('🔤 拼写', '<p class="q-title" style="font-size:1.6em;letter-spacing:.06em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个词语（' + Array.from(q.w).length + ' 个字）</p><div id="cGW"></div>');
+    shell('🔤 拼写', '<p class="q-title" style="font-size:1.6em;letter-spacing:.06em;color:#6d28d9">' + esc(q.p) + '</p><p class="q-sub">看拼音，在米字格里按笔顺写出这个词语（' + Array.from(q.w).length + ' 个字）</p>' + cWordHint(q.w) + '<div id="cGW"></div>');
     GridWrite.mount($('cGW'), q.w, { onDone: function (ok, text, info) { q.done = true; q.ok = ok; q.help = !!(info && info.helped); st.asked++; if (ok) { if (!q.help) st.right++; sfx(true); } else sfx(false); cSpell(); } });
   }
 
