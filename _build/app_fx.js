@@ -18,7 +18,7 @@
   var MOTION_NOTES = [
     '关闭：不播放过渡与装饰动效，适合容易分心或需要省电的时候；按钮、答题、判分照常可用。',
     '简约：只保留最轻的淡入和按压反馈，不加任何装饰动效。',
-    '标准（默认）：卡片错峰入场、标签选中时液态选片轻滑、按钮涟漪、进度条流光、答对答错回弹、印章呼吸光晕。',
+    '标准（默认）：卡片错峰入场、标签选中时液态选片轻滑、按钮涟漪、进度条流光、答对答错回弹、印章呼吸光晕；并覆盖侧边栏与设置弹层、积累与运用题卡选项、教材同步题目、拼音卡、诗词卡、写字格和默写原文逐行入场，以及背景音乐的播放声波。',
     '丰富：在标准之上，加液态玻璃网页同款动效——选中胶囊拉伸成液态镜片的弹簧滑行、页面液体滑入，以及国风氛围粒子、卡片随鼠标 3D 倾斜、循环扫光、答对与高分礼花。'
   ];
   var RENDER_NOTES = [
@@ -843,11 +843,13 @@ void main() {
      五、交互反馈：涟漪、答对火花、鼠标 3D 倾斜、DOM 变化礼花
      ============================================================ */
   var lastCelebrateAt = 0;
+  /* 涟漪从原来的 .btn 扩到全站主要可点控件，让按压反馈覆盖更广 */
+  var RIPPLE_SEL = '.btn,.card,.review-strip,.home-guide,.side-item,.side-close,.back-btn,.tab,.stab,.chip,.opt,.jy-opt,.pk-opt,.pkb-tool,.tile,.char-cell,.poem-card,.jy-quick,.jy-wordchip,.jy-lchip,.jy-type,.jy-link,.jy-qrow,.jy-modebar button,.rv-wchar,.link-danger,.music-toggle,.mnav,.dt-switch button,.tpin-pad button,.tpin-btns .btn';
   function bindRipple() {
     document.addEventListener('pointerdown', function (e) {
       if (effMotion() < 2) return;
       var t = e.target;
-      var btn = t && t.closest ? t.closest('.btn') : null;
+      var btn = t && t.closest ? t.closest(RIPPLE_SEL) : null;
       if (!btn || btn.disabled) return;
       var r = btn.getBoundingClientRect();
       var d = Math.max(r.width, r.height) * 2.1;
@@ -857,8 +859,12 @@ void main() {
       sp.style.width = sp.style.height = d + 'px';
       sp.style.left = (e.clientX - r.left - d / 2) + 'px';
       sp.style.top = (e.clientY - r.top - d / 2) + 'px';
+      btn.classList.add('fx-ripple-host');
       btn.appendChild(sp);
-      setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 680);
+      setTimeout(function () {
+        if (sp.parentNode) sp.parentNode.removeChild(sp);
+        if (!btn.querySelector('.fx-ripple')) btn.classList.remove('fx-ripple-host');
+      }, 680);
     }, { passive: true });
     document.addEventListener('click', function (e) {
       if (effMotion() < 3) return;
