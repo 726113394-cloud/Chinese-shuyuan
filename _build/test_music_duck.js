@@ -40,7 +40,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     const started = await waitFor('!document.getElementById("bgm").paused && document.body.classList.contains("music-on")', 80, 100);
     await evalJS('(function(){ if(window.ywGuide) ywGuide.skip(); var b=document.getElementById("bootScreen"); if(b) b.click(); })()'); await sleep(900);
     const s0 = await mstate();
-    check('前置：背景音乐正在播放《清平乐》，音量 30%，未静音', started && s0.name === '清平乐' && s0.paused === false && s0.musicOff === false && s0.ducked === false && Math.abs(s0.volume - 0.3) < 0.01 && s0.hint === '播放中', s0);
+    check('前置：背景音乐正在播放《清平乐》，默认音量 6%，未静音', started && s0.name === '清平乐' && s0.paused === false && s0.musicOff === false && s0.ducked === false && Math.abs(s0.volume - 0.06) < 0.01 && s0.hint === '播放中', s0);
 
     /* ---------- 1. 真实打开诗词小馆听范读：朗读一出声，音乐自动暂停并记住进度 ---------- */
     await evalJS('showView("poem")'); await sleep(650);
