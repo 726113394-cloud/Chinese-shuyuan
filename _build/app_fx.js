@@ -844,7 +844,7 @@ void main() {
      ============================================================ */
   var lastCelebrateAt = 0;
   /* 涟漪从原来的 .btn 扩到全站主要可点控件，让按压反馈覆盖更广 */
-  var RIPPLE_SEL = '.btn,.card,.review-strip,.home-guide,.side-item,.side-close,.back-btn,.tab,.stab,.chip,.opt,.jy-opt,.pk-opt,.pkb-tool,.tile,.char-cell,.poem-card,.jy-quick,.jy-wordchip,.jy-lchip,.jy-type,.jy-link,.jy-qrow,.jy-modebar button,.rv-wchar,.link-danger,.music-toggle,.mnav,.dt-switch button,.tpin-pad button,.tpin-btns .btn';
+  var RIPPLE_SEL = '.btn,.card,.review-strip,.home-guide,.side-item,.side-close,.back-btn,.tab,.stab,.chip,.opt,.jy-opt,.pk-opt,.pkb-tool,.tile,.char-cell,.poem-card,.jy-quick,.jy-wordchip,.jy-lchip,.jy-type,.jy-link,.jy-qrow,.jy-modebar button,.rv-wchar,.link-danger,.music-toggle,.music-pl-open,.mnav,.pl-item,.dt-switch button,.tpin-pad button,.tpin-btns .btn';
   function bindRipple() {
     document.addEventListener('pointerdown', function (e) {
       if (effMotion() < 2) return;
