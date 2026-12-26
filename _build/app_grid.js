@@ -33,10 +33,12 @@
     mount: function (el, text, opts) {
       opts = opts || {};
       var chars = Array.from(String(text || '')).filter(function (c) { return /[\u4e00-\u9fff]/.test(c); });
-      var S = { idx: 0, confirmed: [], strokes: [], si: 0, done: false, msg: '', finished: false, fails: [], help: [] };
+      var helpAfter = Math.max(1, parseInt(opts.helpAfter, 10) || HELP_AFTER);
+      var passes = Math.max(1, parseInt(opts.guidedPasses, 10) || 1);
+      var S = { idx: 0, confirmed: [], strokes: [], si: 0, pass: 0, done: false, msg: '', finished: false, fails: [], help: [], traceMisses: 0 };
       function cur() { var c = chars[S.idx]; if (!c) return null; try { if (typeof HANZI !== 'undefined' && HANZI[c]) return HANZI[c]; } catch (e) {} return (window.__HANZI4A && window.__HANZI4A[c]) || null; }
       function isGuided(idx) { return !!S.help[idx === undefined ? S.idx : idx]; }
-      function info() { return { helped: S.help.some(function (x) { return !!x; }), helpCount: S.help.filter(function (x) { return !!x; }).length, fails: S.fails.slice() }; }
+      function info() { return { helped: S.help.some(function (x) { return !!x; }), helpCount: S.help.filter(function (x) { return !!x; }).length, fails: S.fails.slice(), traceMisses: S.traceMisses, guidedPasses: passes }; }
 
       function render() {
         var ch = chars[S.idx] || '';
@@ -49,14 +51,18 @@
         var state, stateColor = '#6b5a42';
         if (S.finished) state = '全部写完了，点「检验」对答案';
         else if (!data) state = '这个字没有笔顺数据';
-        else if (S.done) { state = '✅ 这一字的笔顺全对，点「确认这个字」'; stateColor = '#2f9e6f'; }
-        else if (guided) { state = '📖 答案已出示：照着橙色笔顺描第 ' + (S.idx + 1) + ' / ' + chars.length + ' 个字（第 ' + (S.si + 1) + ' / ' + data.m.length + ' 笔）'; stateColor = '#c3472f'; }
+        else if (S.done) { state = (guided && passes > 1) ? ('✅ 已经照着笔顺描完 ' + passes + ' 遍了，点「确认这个字」') : '✅ 这一字的笔顺全对，点「确认这个字」'; stateColor = '#2f9e6f'; }
+        else if (guided) {
+          var passTxt = passes > 1 ? ('第 ' + (S.pass + 1) + ' / ' + passes + ' 遍 · ') : '';
+          state = '📖 答案已出示：照着橙色笔顺描第 ' + (S.idx + 1) + ' / ' + chars.length + ' 个字（' + passTxt + '第 ' + (S.si + 1) + ' / ' + data.m.length + ' 笔）';
+          stateColor = '#c3472f';
+        }
         else state = '在米字格里写第 ' + (S.idx + 1) + ' / ' + chars.length + ' 个字（已写 ' + S.si + ' / ' + data.m.length + ' 笔）';
 
         var hint = '';
         if (!S.finished && data && !S.done && !guided) {
           var used = S.fails[S.idx] || 0;
-          hint = '<p class="gw-tip" style="font-size:12.5px;color:#8a7a60;margin:2px 0 0;line-height:1.55">提示：笔顺写错满 ' + HELP_AFTER + ' 次会出示答案，再照着笔顺描出来。' + (used ? '（这个字已经错了 ' + used + ' 次）' : '') + '</p>';
+          hint = '<p class="gw-tip" style="font-size:12.5px;color:#8a7a60;margin:2px 0 0;line-height:1.55">提示：笔顺写错满 ' + helpAfter + ' 次会出示答案，再照着笔顺描出来' + (passes > 1 ? '（要完整描 ' + passes + ' 遍）' : '') + '。' + (used ? '（这个字已经错了 ' + used + ' 次）' : '') + '</p>';
         }
 
         el.innerHTML = '<div class="gw" style="margin:8px 0">' + chips +
@@ -114,9 +120,9 @@
           ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
         });
 
-        var okB = el.querySelector('#gwOk'); if (okB) okB.onclick = function () { if (!S.done) return; S.confirmed.push(chars[S.idx]); S.idx++; S.strokes = []; S.si = 0; S.done = false; S.msg = ''; if (S.idx >= chars.length) S.finished = true; render(); };
+        var okB = el.querySelector('#gwOk'); if (okB) okB.onclick = function () { if (!S.done) return; S.confirmed.push(chars[S.idx]); S.idx++; S.strokes = []; S.si = 0; S.pass = 0; S.done = false; S.msg = ''; if (S.idx >= chars.length) S.finished = true; render(); };
         var uB = el.querySelector('#gwUndo'); if (uB) uB.onclick = function () { if (!S.strokes.length) return; S.strokes.pop(); S.si = Math.max(0, S.si - 1); S.done = false; S.msg = ''; render(); };
-        var uC = el.querySelector('#gwUndoChar'); if (uC) uC.onclick = function () { if (S.strokes.length) { S.strokes = []; S.si = 0; S.done = false; S.msg = ''; render(); return; } if (S.confirmed.length) { S.confirmed.pop(); S.idx = Math.max(0, S.idx - 1); S.finished = false; S.done = false; S.si = 0; S.strokes = []; S.msg = ''; render(); } };
+        var uC = el.querySelector('#gwUndoChar'); if (uC) uC.onclick = function () { if (S.strokes.length) { S.strokes = []; S.si = 0; S.pass = 0; S.done = false; S.msg = ''; render(); return; } if (S.confirmed.length) { S.confirmed.pop(); S.idx = Math.max(0, S.idx - 1); S.finished = false; S.done = false; S.si = 0; S.pass = 0; S.strokes = []; S.msg = ''; render(); } };
         var ck = el.querySelector('#gwCheck'); if (ck) ck.onclick = function () { var correct = S.confirmed.join('') === chars.join(''); if (opts.onDone) opts.onDone(correct, S.confirmed.join(''), info()); };
         if (S.finished || !data) return;
 
@@ -166,13 +172,15 @@
         }
         function noteFail(detail) {
           S.fails[S.idx] = (S.fails[S.idx] || 0) + 1;
-          if (S.fails[S.idx] >= HELP_AFTER) {
+          if (S.fails[S.idx] >= helpAfter) {
             S.help[S.idx] = true;
-            S.msg = '已经错了 ' + HELP_AFTER + ' 次，答案和笔顺已经给你啦！照着橙色的笔顺，从绿点开始一笔一笔描出来吧。';
+            /* 从第一笔重新开始，把整个字的正确笔顺完整描出来；guidedPasses>1 时还要描多遍 */
+            S.si = 0; S.strokes = []; S.pass = 0; S.done = false;
+            S.msg = '已经错了 ' + helpAfter + ' 次，答案和笔顺已经给你啦！照着橙色的笔顺，从绿点开始一笔一笔描出来' + (passes > 1 ? '，完整描 ' + passes + ' 遍才算过。' : '吧。');
             render(); return;
           }
-          var left = HELP_AFTER - S.fails[S.idx];
-          S.msg = detail + ' 再写一次吧（还可以试 ' + left + ' 次，错满 ' + HELP_AFTER + ' 次会出示答案）';
+          var left = helpAfter - S.fails[S.idx];
+          S.msg = detail + ' 再写一次吧（还可以试 ' + left + ' 次，错满 ' + helpAfter + ' 次会出示答案）';
           render();
         }
 
@@ -185,11 +193,21 @@
           if (guidedNow) {
             /* 描红模式：照着橙色笔顺从绿点附近描绘到箭头附近即可，手抖、画歪一点都没关系 */
             if (!res.ok) {
-              S.msg = '还没描对：请从绿点开始，沿着橙色笔顺描到箭头那里（第 ' + (S.si + 1) + ' 笔）';
+              S.traceMisses++;
+              S.msg = '还没描对：请从绿点开始，沿着橙色笔顺描到箭头那里（第 ' + (S.si + 1) + ' 笔）' + (passes > 1 ? ' · 当前第 ' + (S.pass + 1) + ' / ' + passes + ' 遍' : '');
               render(); return;
             }
-            S.strokes.push(pts); S.si++; S.msg = ''; if (S.si >= data.m.length) S.done = true; render();
-            return;
+            S.strokes.push(pts); S.si++; S.msg = '';
+            if (S.si >= data.m.length) {
+              if (passes > 1 && S.pass + 1 < passes) {
+                S.pass++;
+                S.strokes = []; S.si = 0;
+                S.msg = '第 ' + S.pass + ' 遍描完啦，写得不错！再描第 ' + (S.pass + 1) + ' 遍加深记忆，描完 ' + passes + ' 遍就可以确认了。';
+                render(); return;
+              }
+              S.done = true;
+            }
+            render(); return;
           }
           if (!res.ok) {
             if (res.why === 'short') {
