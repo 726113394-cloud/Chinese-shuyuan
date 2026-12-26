@@ -13,9 +13,35 @@ if (audioAudit.missing.length || audioAudit.bad.length) {
 }
 console.log('AUDIO COVERAGE ' + audioAudit.candidateCount + ' 条朗读文本全部有内置示范音（音频库共 ' + audioAudit.bankCount + ' 条 / ' + (audioAudit.totalBytes / 1024 / 1024).toFixed(2) + ' MB）');
 
-const CSS_FILES = ['style.css', 'style_fx.css', 'style_pkfx.css', 'style_pk.css', 'style_guide.css'];
+const CSS_FILES = ['style.css', 'style_fx.css', 'style_pkfx.css', 'style_pk.css', 'style_guide.css', 'style_music.css', 'style_motion_more.css'];
 const DATA_FILES = ['hanzi_data.js', 'hanzi_4a.js', 'hanzi_jy.js', 'data_pinyin.js', 'data_write.js', 'data_poems.js', 'audio_tts.js', 'audio_real.js', 'data_tb4a.js', 'data_tb_all.js', 'data_pk_roster.js', 'data_final2026.js', 'data_words3.js', 'data_jy.js'];
-const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_grid.js', 'app_tb_center.js', 'app_nav.js', 'pkfx.js', 'app_pk.js', 'app_boot.js', 'app_jy.js', 'app_fx.js', 'app_glass_motion.js', 'app_guide.js', 'app_uisfx.js'];
+const APP_FILES = ['app_core.js', 'app_pinyin.js', 'app_write.js', 'app_poem.js', 'app_review.js', 'app_tb.js', 'app_tb_exam.js', 'app_grid.js', 'app_tb_center.js', 'app_nav.js', 'pkfx.js', 'app_pk.js', 'app_boot.js', 'app_jy.js', 'app_fx.js', 'app_glass_motion.js', 'app_guide.js', 'app_uisfx.js', 'app_music.js'];
+
+/* 背景音乐：10 首原曲（m4a/AAC）直接内嵌进单文件，保持离线可用；第一首《清平乐》 */
+const MUSIC_TRACKS = [
+  { id: 'qingpingle', name: '清平乐', file: 'qingpingle.m4a' },
+  { id: 'zhulin', name: '竹林', file: 'zhulin.m4a' },
+  { id: 'beiming', name: '悲鸣', file: 'beiming.m4a' },
+  { id: 'chanxin', name: '静心空灵的禅音', file: 'chanxin.m4a' },
+  { id: 'guqin', name: '古琴·东方禅意音乐', file: 'guqin.m4a' },
+  { id: 'taifengdian', name: '太疯癫 (Inst.)', file: 'taifengdian.m4a' },
+  { id: 'dianqiuxiang', name: '点秋香 (Inst.)', file: 'dianqiuxiang.m4a' },
+  { id: 'liushuitaohua', name: '流水桃花', file: 'liushuitaohua.m4a' },
+  { id: 'feixueyuhua', name: '飞雪玉花', file: 'feixueyuhua.m4a' },
+  { id: 'jiangshangqingfeng', name: '江上清风游', file: 'jiangshangqingfeng.m4a' }
+];
+const musicBank = [];
+let musicBytes = 0;
+for (const t of MUSIC_TRACKS) {
+  const p = path.join(DIR, 'music', t.file);
+  if (!fs.existsSync(p)) throw new Error('缺少背景音乐文件：_build/music/' + t.file);
+  const buf = fs.readFileSync(p);
+  if (buf.length < 100000 || buf.slice(4, 8).toString('latin1') !== 'ftyp') throw new Error('背景音乐文件损坏或格式不对：' + t.file);
+  musicBytes += buf.length;
+  musicBank.push({ id: t.id, name: t.name, mime: 'audio/mp4', bytes: buf.length, b64: buf.toString('base64') });
+}
+const music = '/* ===== 背景音乐（内嵌 m4a 原曲） ===== */\nconst MUSIC_BANK = ' + JSON.stringify(musicBank) + ';';
+console.log('MUSIC EMBED ' + musicBank.length + ' 首 / ' + (musicBytes / 1024 / 1024).toFixed(2) + ' MB（第一首：' + musicBank[0].name + '）');
 
 let template = read('template.html');
 const css = CSS_FILES.map(read).join('\n');
@@ -31,8 +57,9 @@ if (html.indexOf('__BOOT_PIC__') < 0) throw new Error('模板缺少 __BOOT_PIC__
 html = html.split('__BOOT_PIC__').join(BOOT_PIC);
 html = html.split('/*__CSS__*/').join(css);
 html = html.split('/*__DATA__*/').join(safeScript(data));
+html = html.split('/*__MUSIC__*/').join(safeScript(music));
 html = html.split('/*__APP__*/').join(safeScript(app));
-if (html.indexOf('/*__CSS__*/') >= 0 || html.indexOf('/*__DATA__*/') >= 0 || html.indexOf('/*__APP__*/') >= 0) throw new Error('占位符未替换完');
+if (html.indexOf('/*__CSS__*/') >= 0 || html.indexOf('/*__DATA__*/') >= 0 || html.indexOf('/*__MUSIC__*/') >= 0 || html.indexOf('/*__APP__*/') >= 0) throw new Error('占位符未替换完');
 
 const out1 = path.join(ROOT, '语文练习站台.html');
 const out2 = path.join(ROOT, 'index.html');
