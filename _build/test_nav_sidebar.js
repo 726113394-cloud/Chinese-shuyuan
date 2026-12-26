@@ -73,7 +73,7 @@ function check(name, cond, extra) { if (!cond) { fails++; console.log('FAIL ' + 
     /* 2. 首页点书本：打开侧边栏，里面是「返回书院」「设置」 */
     await evalJS('document.getElementById("homeFab").click()'); await sleep(450);
     const open = await evalJS('(function(){var d=document.getElementById("sideDrawer"),r=d.getBoundingClientRect();return {open:document.body.classList.contains("side-open"),ariaHidden:d.getAttribute("aria-hidden"),expanded:document.getElementById("homeFab").getAttribute("aria-expanded"),x:Math.round(r.x),w:Math.round(r.width),home:document.getElementById("sideHome").innerText.replace(/\\s+/g," "),settings:document.getElementById("sideSettings").innerText.replace(/\\s+/g," "),items:d.querySelectorAll(".side-item").length};})()');
-    check('点左上角书本从左侧滑出侧边栏', open.open && open.ariaHidden === 'false' && open.expanded === 'true' && open.x === 0 && open.w > 200 && open.w < 330 && open.items === 2, open);
+    check('点左上角书本从左侧滑出侧边栏（返回书院、音乐播放列表、站台设置 3 项）', open.open && open.ariaHidden === 'false' && open.expanded === 'true' && open.x === 0 && open.w > 200 && open.w < 330 && open.items === 3, open);
     check('侧边栏里有「返回书院」和「设置」', /返回书院/.test(open.home) && /设置/.test(open.settings), open);
     await shot('nav_01_sidebar_open');
 
