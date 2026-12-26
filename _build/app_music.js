@@ -2,7 +2,7 @@
    🎵 背景音乐播放器 + 播放列表（外置 audio/bgm/*.m4a，按需加载，不内嵌 HTML）
    - 曲目：MUSIC_BANK 由 build.js 从 _build/music/*.m4a 生成并复制到网站根目录 audio/bgm/
    - 第一首《清平乐》；进入站台自动播放；浏览器拦截自动播放时，第一次点按/按键后补启动
-   - 设置弹窗：播放/停止、上一首/下一首、曲名与序号、音量（记忆到本地）
+   - 设置弹窗：播放/停止、上一首/下一首、曲名与序号、音量（默认 6%，调过之后记忆到本地）
    - 播放列表（侧边栏「音乐播放列表」或设置里的「📋 歌单」打开）：10 首全部列出，点哪首播哪首
    - 播放中 body.music-on：左上角图标与侧边栏「站台设置」出现音乐波纹（见 style_music.css）
    - 朗读 / 听写 / 考试朗读 / 录音回放出声时自动静音音乐，结束后自动恢复
@@ -15,7 +15,7 @@
   var LS_MUSIC = 'ywMusicOff.v1';
   var LS_TRACK = 'ywMusicTrack.v1';
   var LS_VOL = 'ywMusicVol.v1';
-  var VOL_DEFAULT = 30;
+  var VOL_DEFAULT = 6;
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
